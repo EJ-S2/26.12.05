@@ -10,7 +10,8 @@ description: 사용자의 네이버·티스토리 예전 글을 모아 말투 �
 2. 실행: `powershell -ExecutionPolicy Bypass -File scripts/fetch-posts.ps1`
    - 결과: `style/samples/naver.md`, `style/samples/tistory.md` (RSS 요약본)
 3. RSS는 앞부분만 준다. 각 블로그에서 **사용자가 직접 쓴 대표 글 3~5개**(체험단 원고·광고 글 제외)를 골라 링크로 본문 전체를 읽는다.
-   - 네이버 본문은 `https://blog.naver.com/PostView.naver?blogId=<id>&logNo=<번호>` 형태가 읽기 쉽다.
+   - 네이버: 내장 브라우저로는 blog.naver.com이 열리지 않는다. `powershell -ExecutionPolicy Bypass -File scripts/fetch-naver-full.ps1 -LogNos "<번호>,<번호>"` → `style/samples/naver-full.md` (번호는 RSS 링크의 숫자)
+   - 티스토리: RSS에 본문 전체가 들어 있는 경우가 많다. 아니면 글 링크를 web-fetch로 읽는다.
 4. 글이 5개 미만이거나 비공개면 사용자에게 알리고, 있는 만큼으로 진행한다.
 
 ## 2. 분석 항목

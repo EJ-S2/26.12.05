@@ -50,7 +50,7 @@ function Convert-HtmlToText([string]$html) {
 function Save-Feed([string]$label, [string]$url, [string]$outFile) {
     Write-Host "Fetching $label : $url"
     $xml = Get-FeedXml $url
-    $items = @($xml.SelectNodes('//item')) | Select-Object -First $Max
+    $items = @(@($xml.SelectNodes('//item')) | Select-Object -First $Max)
     if ($items.Count -eq 0) { Write-Warning "$label : no posts found"; return }
 
     $sb = New-Object System.Text.StringBuilder
