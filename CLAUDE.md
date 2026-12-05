@@ -15,6 +15,13 @@
 - 핸드폰에서 글감 받기·후기 사진/메모 올리기·초안 수정 요청·법령 수치 확인(Korean-Law 커넥터)·**폰으로 발행**(조각 복사 → 블로그 앱 붙여넣기)까지 한다. PC 없이 전 과정이 된다.
 - PC 경로(`/blog-sync`)는 선택이다: 'PC 대기'로 보낸 글만 PC에서 붙여넣는다.
 - 웹 앱이 쓰는 저장소 필드: `check: {at, findings[{quote, verdict, replace, source}]}`, `publishedFrom: "phone"|"pc"`.
+- v4 (2026-12-05, GPT 'AI Office' 인수인계 반영):
+  - `settings/profile`: `{about, interests, hidden, regions, learned[{text, at, from}]}` — 모든 프롬프트가 읽는다. 개인정보라 **이 저장소(공개 GitHub)에 내용을 옮기지 않는다.**
+  - 글 작성은 인터뷰 방식: `posts.interview[{q, a, hint}]`, `interviewDone`, status `interview`. 종류(`kind`)별 분량·질문 수는 웹 앱의 `GUIDE` 참고 (study, food, review, date, own, info).
+  - 같은 경험 → 블로그별 다른 글: `sourceId`/`siblingId`로 연결. 똑같은 글을 두 블로그에 올리지 않는다.
+  - `ledger/<id>`: `{date, type: income|saving|cost|time, source, amount, note, postId?}`. 목표 순경제적 이익 월 10만 원 = 현금 수익 − 운영 비용 + 실제 절감. `reports/<YYYY-MM>`: 월말 보고서.
+  - `campaigns/<id>`: 체험단 공고 100점 평가(관심사 25·이동 20·실제 절감 20·의무 15·일정 10·신뢰도 10), 상태 review→applied→chosen/rejected→done.
+  - GPT 쪽 구글시트 'AI Office'의 역할 매핑: 총괄·콘텐츠 = 글감+인터뷰+초안, 리서치 = 글감 검색어, 체험단 = 체험단 탭, 성과 = 돈 탭, 영상 = 아직 없음.
 - **글 목록과 상태는 웹 앱 저장소(`posts` 컬렉션)가 기준**이다. `ideas/backlog.md`는 예전 방식이라 새 글감은 저장소에 `status: "idea"`로 넣는다. 구조는 `.claude/skills/blog-sync/SKILL.md` 참고.
 - 웹 앱을 고치면 같은 파일을 다시 publish 해서 URL을 유지한다.
 

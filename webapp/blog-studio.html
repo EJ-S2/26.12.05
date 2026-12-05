@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
-/* Layout: one narrow column, phone first; sticky top bar + bottom tab bar; cards only for posts */
+/* Layout: one narrow column, phone first; sticky top bar + 5-tab bottom bar; cards only for list items */
 :root {
   --bg: #f5f6f3;
   --surface: #ffffff;
@@ -38,7 +38,8 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-body); f
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; padding-block: 12px 24px; }
-header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+.stack { display: grid; gap: 16px; min-width: 0; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
 h2 { font-family: var(--font-display); font-size: 18px; margin: 0; text-wrap: balance; }
 h3 { font-size: 16px; margin: 0; font-weight: 600; text-wrap: balance; }
@@ -49,9 +50,9 @@ h3 { font-size: 16px; margin: 0; font-weight: 600; text-wrap: balance; }
 .err { color: var(--bad); font-size: 13px; }
 
 nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-nav.tabs button { background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 13px; color: var(--muted); border-radius: 8px; cursor: pointer; }
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+nav.tabs button { background: none; border: 0; padding: 8px 2px; font: inherit; font-size: 13px; color: var(--muted); border-radius: 8px; cursor: pointer; }
 nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
 
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
@@ -64,16 +65,21 @@ nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; b
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
 .pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .pill.s-idea { background: var(--line); color: var(--fg); }
+.pill.s-interview { background: var(--warn-soft); color: var(--warn); }
 .pill.s-ready { background: var(--warn-soft); color: var(--warn); }
 .pill.s-published { background: var(--ok-soft); color: var(--ok); }
 .pill.s-dropped { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.pill.good { background: var(--ok-soft); color: var(--ok); }
+.pill.mid { background: var(--warn-soft); color: var(--warn); }
+.pill.low { background: transparent; color: var(--bad); border: 1px solid var(--line); }
 .blog { font-weight: 600; }
 .blog.naver { color: var(--ok); }
 .blog.tistory { color: var(--warn); }
 
 section.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; min-width: 0; }
 label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-input[type=text], input[type=number], select, textarea { font: inherit; font-size: 15px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; }
+label.check { display: flex; align-items: center; gap: 8px; color: var(--fg); font-size: 14px; }
+input[type=text], input[type=number], input[type=date], select, textarea { font: inherit; font-size: 15px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; }
 textarea { min-height: 88px; resize: vertical; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > * { min-width: 0; }
@@ -81,65 +87,106 @@ textarea { min-height: 88px; resize: vertical; }
 button.btn { font: inherit; font-size: 14px; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
 button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button.btn.danger { color: var(--bad); }
+button.btn.small { padding: 4px 10px; font-size: 13px; }
 button.btn:disabled { opacity: .5; cursor: default; }
+button.link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; padding: 4px 0; cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.idea { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+.idea { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; min-width: 0; }
 .idea:first-child { border-top: 0; padding-top: 0; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
 .photos figure { margin: 0; position: relative; }
 .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; background: var(--line); }
 .photos figcaption { position: absolute; left: 4px; top: 4px; font-size: 11px; background: var(--fg); color: var(--bg); border-radius: 4px; padding: 0 5px; }
 
+.qa { display: grid; gap: 8px; }
+.qa .q { font-weight: 600; }
+.qa .a { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.qa .now { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+
 .draft { display: grid; gap: 8px; min-width: 0; }
 .draft .titles { display: grid; gap: 4px; }
 .draft .titles div { font-family: var(--font-display); font-size: 17px; }
 .draft .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.75; border-left: 3px solid var(--line); padding-left: 12px; }
 .draft .body .h { display: block; font-weight: 600; font-size: 16px; margin-top: 8px; }
-.draft .body .ph { display: inline-block; font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 6px; }
-.draft .body .need { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 3px; }
+.ph { display: inline-block; font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 6px; }
+.need { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 3px; }
 .tags { font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
 .checks { font-size: 13px; margin: 0; padding-left: 18px; }
 .history { font-size: 12px; color: var(--muted); margin: 0; padding-left: 18px; }
 .back { background: none; border: 0; color: var(--accent); font: inherit; padding: 0; cursor: pointer; justify-self: start; }
 .empty { text-align: center; color: var(--muted); padding: 28px 8px; display: grid; gap: 8px; justify-items: center; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile.main { grid-column: 1 / -1; background: var(--accent-soft); border-color: transparent; }
+.tile.main .v { font-size: 24px; color: var(--accent); }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.ledger { display: grid; gap: 6px; }
+.ledger .item { display: flex; gap: 8px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 6px; font-size: 14px; }
+.ledger .amt { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.amt.plus { color: var(--ok); }
+.amt.minus { color: var(--bad); }
+.report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.score { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="wrap">
   <header class="top">
     <h1>블로그 작업실</h1>
-    <span class="status-line" id="conn">불러오는 중…</span>
+    <div class="row" style="gap:10px">
+      <span class="status-line" id="conn">불러오는 중…</span>
+      <button type="button" class="btn small" id="btn-profile">내 정보</button>
+    </div>
   </header>
   <main id="main"></main>
 </div>
 <nav class="tabs" aria-label="화면">
-  <button type="button" data-view="list" id="tab-list">내 글</button>
-  <button type="button" data-view="ideas" id="tab-ideas">글감 받기</button>
-  <button type="button" data-view="new" id="tab-new">후기 올리기</button>
+  <button type="button" data-view="list">내 글</button>
+  <button type="button" data-view="new">새 글</button>
+  <button type="button" data-view="ideas">글감</button>
+  <button type="button" data-view="camp">체험단</button>
+  <button type="button" data-view="money">돈</button>
 </nav>
 
 <script>
 (() => {
-  const STATUS = {
-    idea: "글감", queued: "쓰기 대기", draft: "초안", ready: "PC 대기",
-    pasted: "붙여넣음", published: "발행", dropped: "버림"
-  };
-  const ACTIVE = ["queued", "draft", "ready", "pasted"];
-  const FILTERS = [
-    ["active", "진행 중"], ["idea", "글감"], ["draft", "초안"], ["ready", "PC 대기"], ["published", "발행"], ["all", "전체"]
-  ];
+  // ---------- constants ----------
+  const STATUS = { idea: "글감", queued: "쓰기 대기", interview: "인터뷰 중", draft: "초안", ready: "PC 대기",
+    pasted: "붙여넣음", published: "발행", dropped: "버림" };
+  const ACTIVE = ["queued", "interview", "draft", "ready", "pasted"];
+  const FILTERS = [["active", "진행 중"], ["idea", "글감"], ["interview", "인터뷰"], ["draft", "초안"], ["published", "발행"], ["all", "전체"]];
   const BLOG = { naver: "네이버", tistory: "티스토리" };
-  const KIND = { info: "정보글", review: "체험단", own: "내돈내산", daily: "일상" };
-
-  const S = { posts: [], tone: null, view: "list", filter: "active", openId: null, loaded: false, stale: false,
-              ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false,
-              copied: {}, checking: {}, checkStep: {}, checkErr: {} };
-  let db = null, sample = null, assets = null, imgLimits = null, mcp = null, toolsOk = false;
+  const KIND = { study: "공부·자기계발", food: "맛집·카페", review: "체험단", date: "데이트·여행·취미", own: "내돈내산", info: "정보글", daily: "일상" };
+  // per-kind writing guide: length, interview questions, structure
+  const GUIDE = {
+    study: { len: "1,500~2,500자", q: 6, how: "계기 → 선택 이유(번호 목록) → 진행 방식·정보 블록(▶) → 좋았던 점 → 아쉬웠던 점 → 실제 변화(아직 모르면 솔직하게) → 만족도(5점 만점) → 앞으로 확인하고 싶은 것" },
+    food: { len: "500~1,000자", q: 3, how: "방문 계기 한두 줄 → 정보 블록(▶ 메뉴·가격·인원) → 맛과 양, 추천 메뉴 → 아쉬운 점 → 재방문 의사" },
+    review: { len: "1,000~2,000자", q: 4, how: "대가성 문구 → 계기 → 정보 블록 → 좋았던 점 → 아쉬웠던 점 → 만족도 → 추천 대상" },
+    date: { len: "800~1,500자", q: 4, how: "누구와(이름 없이) 왜 → 정보 블록 → 장면 위주 경험 → 팁 → 아쉬운 점 → 다시 갈지" },
+    own: { len: "1,000~2,000자", q: 4, how: "구매 계기 → 정보 블록 → 써 보니 좋았던 점 → 아쉬운 점 → 만족도 → 추천 대상" },
+    info: { len: "2,000~3,500자", q: 3, how: "검색 의도에 답하는 도입 → 핵심 요약 → 소제목 4~6개 본문(표·▶ 블록) → 자주 묻는 질문 2~3개 → 정리. 경험은 근거로만 짧게" },
+    daily: { len: "800~1,500자", q: 3, how: "장면 → 느낀 점 → 다음에 해볼 것" }
+  };
   const BLOG_HOME = { naver: "https://m.blog.naver.com/angel1678", tistory: "https://mystory5955.tistory.com/manage/newpost" };
-  const localFiles = new Map();   // postId -> File[] picked this visit
+  const LEDGER_TYPE = { income: "현금 수익", saving: "실제 절감", cost: "운영 비용", time: "투입 시간" };
+  const GOAL = 100000;
+  const DEFAULT_HIDDEN = "회사명과 업종, 사는 동네와 출퇴근 동선, 남자친구·가족의 이름·얼굴·구체적 정보, 월급·저축액·대출 같은 개인 금액과 재산";
+
+  const S = { posts: [], tone: null, profile: null, ledger: [], camps: [], reports: {},
+    view: "list", filter: "active", openId: null, loaded: false, stale: false,
+    ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false,
+    copied: {}, checking: {}, checkStep: {}, checkErr: {}, iv: {}, month: new Date().toISOString().slice(0, 7),
+    campBusy: false, campErr: "", reportBusy: false, confirmDel: null, profileMsg: "" };
+  let db = null, sample = null, assets = null, mcp = null, imgLimits = null, toolsOk = false;
+  const localFiles = new Map();
   const writeChains = new Map();
 
+  // ---------- tiny DOM helper ----------
   const $ = (sel, el = document) => el.querySelector(sel);
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -154,19 +201,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     return el;
   }
   const today = () => new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+  const ymd = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const fmt = (iso) => { try { return new Date(iso).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); } catch { return ""; } };
+  const won = (n) => (Number(n) || 0).toLocaleString("ko-KR") + "원";
   const now = () => new Date().toISOString();
+  const val = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
 
   // ---------- data ----------
-  function write(id, fn) {
-    const prev = writeChains.get(id) || Promise.resolve();
+  function write(key, fn) {
+    const prev = writeChains.get(key) || Promise.resolve();
     const next = prev.catch(() => {}).then(fn);
-    writeChains.set(id, next);
+    writeChains.set(key, next);
     return next;
   }
   const postRef = (id) => db.collection("posts").doc(id);
-  function patch(id, data) { return write(id, () => postRef(id).update({ ...data, updatedAt: now() })); }
+  function patch(id, data) { return write("p" + id, () => postRef(id).update({ ...data, updatedAt: now() })); }
   const byId = (id) => S.posts.find((p) => p.id === id);
+  function saveProfile(data) { return write("profile", () => db.doc("settings/profile").set({ ...(S.profile || {}), ...data, updatedAt: now() })); }
 
   // ---------- Claude ----------
   const SAMPLE_ERR = {
@@ -175,19 +226,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     rate_limited: "사용량 한도에 걸렸어요. 잠시 뒤에 다시 눌러 주세요.",
     session_expired: "로그인이 만료됐어요. 다시 로그인해 주세요.",
     image_rejected: "사진 형식이나 크기를 받을 수 없어요. 다른 사진으로 바꿔 주세요.",
-    images_unavailable: "이 화면에서는 사진을 Claude에게 보낼 수 없어요. 메모만으로 썼어요.",
     refused: "Claude가 이 요청을 거절했어요. 표현을 바꿔서 다시 요청해 주세요.",
     invalid_json: "답을 읽지 못했어요. 한 번 더 눌러 주세요.",
     prompt_too_large: "보낼 내용이 너무 길어요. 메모를 줄여 주세요."
   };
   const errText = (e) => SAMPLE_ERR[e && e.code] || "연결이 잠깐 끊겼어요. 다시 눌러 주세요.";
 
-  const RULES = `[반드시 지킬 규칙]
-- 사용자의 실제 경험을 지어내지 않는다. 메모·사진에 없는 맛, 가격, 느낌은 [메모 필요: 무엇]으로 남긴다.
-- 세금·회계·재테크 수치(세율, 한도, 기한)는 확실한 것만 쓰고 기준 연도를 적는다. 조금이라도 불확실하면 [확인 필요: 무엇]으로 표시한다.
-- 실무 경험을 넣을 자리는 [경험 한 줄: 어떤 경험]으로 1~2곳 남긴다(정보글).
-- 체험단(무상 제공) 글은 본문 맨 첫 줄에 "본 게시물은 ○○로부터 ○○을 무상으로 제공받아 작성한 후기입니다."를 넣는다.
-- 회사명·실명·연락처는 쓰지 않는다.`;
+  function profileBlock() {
+    const p = S.profile || {};
+    const learned = (p.learned || []).slice(-40).map((x) => "- " + x.text).join("\n");
+    return `[글쓴이 프로필 — 글감과 원고에 활용]\n${p.about || "20대 직장인. 블로그 닉네임 띵땡똥. 일상 기록과 부수입이 목적."}\n관심사: ${p.interests || ""}\n${learned ? "알게 된 사실:\n" + learned : ""}`;
+  }
+  function rules() {
+    const hidden = (S.profile && S.profile.hidden) || DEFAULT_HIDDEN;
+    return `[반드시 지킬 규칙]
+- 절대 글에 쓰지 않는 것: ${hidden}. 메모나 인터뷰에 나와도 빼거나 "회사", "동네", "남자친구"처럼 흐리게 쓴다. 상품·서비스 가격은 써도 된다.
+- 사용자의 실제 경험을 지어내지 않는다. 인터뷰·메모·사진에 없는 맛, 가격, 느낌은 [메모 필요: 무엇]으로 남긴다.
+- 세금·회계·재테크 수치(세율, 한도, 기한)는 확실한 것만 쓰고 기준 연도를 적는다. 불확실하면 [확인 필요: 무엇]으로 표시한다.
+- 체험단(무상 제공) 글은 본문 맨 첫 줄에 "본 게시물은 ○○로부터 ○○을 무상으로 제공받아 작성한 후기입니다."를 넣는다. 내돈내산은 끝에 "본 게시물은 직접 결제하고 작성한 내돈내산 후기입니다."를 넣는다.
+- 짧은 문단, 1인칭 ~다체. 과장된 홍보 말투를 쓰지 않는다.`;
+  }
   const FORMAT = `[출력 형식] 아래 네 구역을 이 표시 그대로, 이 순서로 쓴다. 다른 말은 붙이지 않는다.
 ===제목===
 (제목 후보 3개, 한 줄에 하나)
@@ -200,17 +258,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
   function toneFor(blog) {
     const t = S.tone && S.tone[blog];
-    return t ? String(t).slice(0, 6000) : (blog === "naver"
-      ? "차분한 반말 평서체(~했다/~이다). 한 줄에 한 문장. 번호 목록, ▶ 정보 블록, 아쉬운 점과 5점 만점 만족도로 정리."
-      : "차분한 반말 평서체(~이다/~한다). 개인적 계기로 시작해 요약, 소제목, 표·정보 블록, 결론으로 정리.");
+    return t ? String(t).slice(0, 6000) : "차분한 반말 평서체(~했다/~이다). 한 줄에 한 문장. 번호 목록과 ▶ 정보 블록으로 정리.";
   }
   function describePost(p) {
-    const lines = [`블로그: ${BLOG[p.blog] || p.blog}`, `종류: ${KIND[p.kind] || "정보글"}`, `제목/글감: ${p.title}`];
+    const lines = [`블로그: ${BLOG[p.blog] || p.blog}`, `종류: ${KIND[p.kind] || "정보글"}`, `주제: ${p.title}`];
     if (p.keyword) lines.push(`핵심 검색어: ${p.keyword}`);
     if (p.place) lines.push(`업체·제품: ${p.place}`);
     if (p.provider) lines.push(`제공처: ${p.provider}`);
     if (p.required) lines.push(`체험단 필수 조건(모두 반영): ${p.required}`);
     if (p.memo) lines.push(`사용자 메모:\n${p.memo}`);
+    const qa = (p.interview || []).filter((x) => x.a);
+    if (qa.length) lines.push("인터뷰:\n" + qa.map((x) => `Q. ${x.q}\nA. ${x.a}`).join("\n"));
     return lines.join("\n");
   }
   function draftToText(d) {
@@ -229,7 +287,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     const checks = sec("확인할 것").split("\n").map((s) => s.replace(/^[-*•\s]+/, "").trim()).filter((s) => s && s !== "없음");
     return { titles, body, tags, checks };
   }
-
   async function imagesFor(p) {
     if (!imgLimits || !p.photos || !p.photos.length) return [];
     const max = imgLimits.maxCount || 0;
@@ -247,25 +304,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     S.busy[p.id] = request ? "수정하는 중…" : "초안 쓰는 중…";
     S.msg[p.id] = "";
     render();
-    const live = { text: "" };
-    const header = `너는 이 사용자의 블로그 원고를 대신 쓰는 작가다. 오늘은 ${today()}.\n\n[이 블로그의 말투 가이드]\n${toneFor(p.blog)}\n\n${RULES}\n\n`;
-    let prompt;
+    const g = GUIDE[p.kind] || GUIDE.daily;
+    const header = `너는 이 사용자의 블로그 원고를 대신 쓰는 작가다. 오늘은 ${today()}.\n\n${profileBlock()}\n\n[이 블로그의 말투 가이드]\n${toneFor(p.blog)}\n\n${rules()}\n\n`;
+    let prompt, imgs = [];
     if (request && p.draft) {
       prompt = header + `[글 정보]\n${describePost(p)}\n\n[현재 원고]\n${draftToText(p.draft)}\n\n[사용자의 수정 요청]\n${request}\n\n요청을 반영해 원고 전체를 다시 쓴다. 요청과 상관없는 부분은 그대로 둔다.\n\n${FORMAT}`;
     } else {
-      const guide = p.blog === "tistory"
-        ? "티스토리 정보글: 본문 2,000~3,500자, 소제목 4~6개. 도입(왜 읽어야 하는지) → 핵심 요약 → 본문 → 자주 묻는 질문 2~3개 → 정리. 제목과 첫 문단에 핵심 검색어를 자연스럽게 넣는다."
-        : "네이버 후기: 1,500자 이상. 사진 사이에 2~4줄씩. 계기 → 정보 블록(▶ 위치/가격 등) → 좋았던 점 → 아쉬웠던 점 → 만족도(5점 만점) → 마무리.";
-      prompt = header + `[글 정보]\n${describePost(p)}\n\n[쓰는 법]\n${guide}\n`;
-      const imgs = await imagesFor(p);
-      if (imgs.length) prompt += `\n첨부한 사진 ${imgs.length}장은 사용자가 올린 순서대로 1번부터다. 사진에 보이는 것만 묘사하고, 사진 자리는 [사진 N: 무엇]으로 쓴다.\n`;
+      let guide = `분량 ${g.len}. 구성: ${g.how}.`;
+      if (p.blog === "tistory") guide += " 티스토리 정보글로 쓴다: 검색하는 사람이 얻어 갈 정보가 중심이고, 제목과 첫 문단에 핵심 검색어를 자연스럽게 넣는다.";
+      let sib = "";
+      if (p.sourceId) {
+        const src = byId(p.sourceId);
+        if (src && src.draft) sib = `\n\n[같은 경험으로 이미 쓴 네이버 글 — 문장·구성·제목이 겹치면 안 된다. 같은 사실만 활용하고 완전히 새로 쓴다]\n${(src.draft.body || "").slice(0, 5000)}`;
+      }
+      prompt = header + `[글 정보]\n${describePost(p)}\n\n[쓰는 법]\n${guide}${sib}\n`;
+      imgs = await imagesFor(p);
+      if (imgs.length) prompt += `\n첨부한 사진 ${imgs.length}장은 사용자가 올린 순서대로 1번부터다. 사진에 보이는 것만 묘사하고, 사진 자리는 [사진 N: 무엇]으로 쓴다. 사진 속 얼굴·이름·결제번호는 언급하지 않는다.\n`;
       else if (p.photos && p.photos.length) prompt += `\n사진 ${p.photos.length}장이 있지만 이번에는 볼 수 없다. 사진 자리만 [사진 N: ?]로 남긴다.\n`;
       prompt += `\n${FORMAT}`;
-      live.images = imgs;
     }
     try {
-      const opts = { cache: false, onText: ({ text }) => { live.text = text; const el = document.getElementById("live-" + p.id); if (el) el.textContent = text; } };
-      if (live.images && live.images.length) opts.images = live.images;
+      const opts = { cache: false, onText: ({ text }) => { const el = document.getElementById("live-" + p.id); if (el) el.textContent = text; } };
+      if (imgs.length) opts.images = imgs;
       const { text, truncated } = await sample(prompt, opts);
       const d = parseDraft(text);
       if (!d.body) throw { code: "empty" };
@@ -282,22 +342,102 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     }
   }
 
+  // ---------- interview ----------
+  async function askNext(p) {
+    if (!sample) return;
+    const g = GUIDE[p.kind] || GUIDE.daily;
+    const answered = (p.interview || []).filter((x) => x.a != null);
+    if (answered.length >= g.q + 2) { S.iv[p.id] = { msg: "충분히 들었어요. 초안을 써 볼게요." }; render(); return finishInterview(p); }
+    S.iv[p.id] = { busy: true }; render();
+    const prompt = `너는 블로그 원고를 위해 글쓴이를 인터뷰하는 편집자다. 오늘은 ${today()}.
+
+${profileBlock()}
+
+[글 정보]
+${describePost(p)}
+
+[인터뷰 규칙]
+- 이 글(${KIND[p.kind] || "일상"}, ${g.len})에 꼭 필요한데 아직 모르는 것을 한 번에 하나만 묻는다: 계기·상황, 구체적인 장면, 숫자(가격·양·시간·횟수), 좋았던 점, 아쉬운 점, 다음에 확인할 점.
+- 이미 메모·인터뷰에 있는 내용은 다시 묻지 않는다. 핸드폰으로 한두 줄에 답할 수 있게 짧게 묻는다.
+- 회사명·업종, 사는 동네·출퇴근 동선, 남자친구·가족의 구체적 정보, 개인 금액·재산은 묻지 않는다.
+- 질문은 보통 ${g.q}개면 충분하다. 지금까지 ${answered.length}개 답했다. 글을 쓰기에 충분하면 done을 true로 한다.
+
+JSON 하나만 답한다: {"done": false, "question": "질문", "hint": "답 예시 한 줄"} 또는 {"done": true, "question": "", "hint": ""}`;
+    try {
+      const r = await sample.json(prompt, { modelTier: "quick", cache: false });
+      if (!r || r.done || !r.question) { S.iv[p.id] = {}; return finishInterview(p); }
+      const list = (p.interview || []).filter((x) => x.a != null);
+      list.push({ q: String(r.question).slice(0, 300), hint: String(r.hint || "").slice(0, 200) });
+      await patch(p.id, { interview: list, status: "interview" });
+      S.iv[p.id] = {};
+    } catch (e) {
+      S.iv[p.id] = { err: errText(e) };
+    }
+    render();
+  }
+  async function answer(p, text) {
+    const list = (p.interview || []).slice();
+    const last = list[list.length - 1];
+    if (!last || last.a != null) return;
+    last.a = text || "(건너뜀)";
+    await patch(p.id, { interview: list });
+    const fresh = byId(p.id) || { ...p, interview: list };
+    askNext({ ...fresh, interview: list });
+  }
+  async function finishInterview(p) {
+    const list = (p.interview || []).filter((x) => x.a != null && x.a !== "(건너뜀)");
+    await patch(p.id, { interview: (p.interview || []).filter((x) => x.a != null), interviewDone: true });
+    learnFacts({ ...p, interview: list });
+    runDraft({ ...p, interview: list });
+  }
+  async function learnFacts(p) {
+    if (!sample || !db || !(p.interview || []).length) return;
+    const known = ((S.profile && S.profile.learned) || []).map((x) => x.text).join("\n");
+    const prompt = `아래 인터뷰에서 앞으로 다른 블로그 글감을 고를 때도 쓸 만한 '글쓴이에 대한 오래가는 사실'만 뽑는다 (취향, 하는 활동, 진행 중인 목표, 자주 가는 곳의 종류 등).
+제외: 이번 글에만 해당하는 내용, 회사명·업종, 사는 동네·출퇴근 동선, 남자친구·가족의 구체적 정보, 개인 금액·재산.
+이미 아는 사실과 겹치면 뺀다:
+${known || "없음"}
+
+[인터뷰]
+${p.interview.map((x) => `Q. ${x.q}\nA. ${x.a}`).join("\n")}
+
+JSON 하나만: {"facts": ["짧은 문장", ...]} (없으면 빈 배열, 최대 3개)`;
+    try {
+      const r = await sample.json(prompt, { modelTier: "quick", cache: false });
+      const facts = (r && Array.isArray(r.facts) ? r.facts : []).map((f) => String(f).slice(0, 160)).filter(Boolean).slice(0, 3);
+      if (!facts.length) return;
+      const learned = ((S.profile && S.profile.learned) || []).concat(facts.map((text) => ({ text, at: now(), from: p.title }))).slice(-60);
+      await saveProfile({ learned });
+    } catch {}
+  }
+
+  // ---------- ideas ----------
   async function suggestIdeas(blog, count, theme) {
     if (!sample) return;
     S.ideasBusy = true; S.ideaErr = ""; render();
-    const existing = S.posts.filter((p) => p.status !== "dropped").map((p) => p.title).slice(0, 80).join("\n");
+    const existing = S.posts.filter((p) => p.status !== "dropped").map((p) => `${BLOG[p.blog]}: ${p.title}`).slice(0, 80).join("\n");
     const blogDesc = blog === "tistory"
-      ? "티스토리 정보 블로그. 구글 애드센스 승인 준비 중. 주제: 직장인 실무, 재테크, 회계·세금(연말정산, 종합소득세, 부업 소득 신고, 4대보험 등), 자기계발. 글쓴이는 재무·회계 일을 하는 20대 직장인. 검색 의도가 분명한 제목(~하는 법, ~ 총정리, ~ 차이, ~ 계산 방법). 오늘부터 1~2개월 안에 검색이 늘 시기성 주제를 섞는다. 승인 전이므로 한 분야에 모아 전문성을 보인다. 정치·성인·도박·의료 단정 주제는 뺀다."
-      : "네이버 블로그(체험단 준비). 주제: 맛집·카페·여행, 뷰티·생활용품·육아, 일상·자기계발 기록, 영어공부·독서·가계부. 사용자가 직접 경험해야 쓸 수 있는 글감만. 블로그 지수를 쌓을 꾸준한 후기 위주.";
-    const prompt = `너는 한국 블로그 글감 기획자다. 오늘은 ${today()}.\n\n[블로그]\n${blogDesc}\n\n[이미 있는 글감 — 겹치지 말 것]\n${existing || "없음"}\n${theme ? `\n[이번 요청]\n${theme}\n` : ""}\n글감 ${count}개를 JSON 배열로만 답한다. 형식: [{"title":"블로그 제목안","keyword":"핵심 검색어","reason":"추천 이유 한 문장","prep":"준비할 것(사진·방문·자료), 없으면 빈 문자열"}]`;
+      ? "티스토리 정보 블로그(구글 애드센스 준비). 글쓴이가 실제로 겪은 경험(영어·일본어 공부, 운동, 자기계발·AI, 재테크·가계부, 데이트·여행)을 근거로 한 '검색하는 사람에게 쓸모 있는 정보글'과, 직장인 실무·재테크·세금 기초 정보글. 제목은 검색 의도가 분명하게(~하는 법, ~ 비교, ~ 총정리, ~ 비용). 정치·성인·도박·의료 단정 주제는 뺀다. 글쓴이의 업종이 드러나는 각도는 쓰지 않는다."
+      : "네이버 블로그(일상 기록 + 체험단). 글쓴이가 직접 경험했거나 곧 경험할 수 있는 후기와 기록. 진행 중인 시리즈(예: 칼란영어 성장 기록)의 다음 편을 우선한다. 블로그 지수를 쌓을 꾸준한 후기 위주.";
+    const prompt = `너는 한국 블로그 글감 기획자다. 오늘은 ${today()}.
+
+${profileBlock()}
+
+[블로그]
+${blogDesc}
+
+[이미 있는 글감 — 겹치지 말 것]
+${existing || "없음"}
+${theme ? `\n[이번 요청]\n${theme}\n` : ""}
+글감 ${count}개를 JSON 배열로만 답한다. kind는 study, food, review, date, own, info, daily 중 하나.
+형식: [{"title":"블로그 제목안","keyword":"핵심 검색어","kind":"study","reason":"추천 이유 한 문장(관심사·시기와 연결)","prep":"준비할 것(사진·방문·자료), 없으면 빈 문자열"}]`;
     try {
       const arr = await sample.json(prompt, { cache: false });
       if (!Array.isArray(arr)) throw { code: "invalid_json" };
       const col = db.collection("posts");
       for (const it of arr.slice(0, 15)) {
         if (!it || !it.title) continue;
-        const ref = col.doc();
-        await ref.set({ blog, kind: blog === "tistory" ? "info" : "daily", title: String(it.title).slice(0, 120),
+        await col.doc().set({ blog, kind: KIND[it.kind] ? it.kind : (blog === "tistory" ? "info" : "daily"), title: String(it.title).slice(0, 120),
           keyword: String(it.keyword || "").slice(0, 60), reason: String(it.reason || "").slice(0, 200), prep: String(it.prep || "").slice(0, 200),
           status: "idea", createdAt: now(), updatedAt: now(), source: "phone" });
       }
@@ -308,142 +448,310 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     }
   }
 
-  // ---------- views ----------
-  function pill(status) { return h("span", { class: "pill s-" + status }, STATUS[status] || status); }
-  function blogTag(blog) { return h("span", { class: "blog " + blog }, BLOG[blog] || blog); }
-
-  function emptyState(text, actionLabel, view) {
-    return h("div", { class: "empty" }, h("div", {}, text),
-      actionLabel ? h("button", { type: "button", class: "btn primary", onclick: () => go(view) }, actionLabel) : null);
-  }
+  // ---------- views: shared ----------
+  const pill = (status) => h("span", { class: "pill s-" + status }, STATUS[status] || status);
+  const blogTag = (blog) => h("span", { class: "blog " + blog }, BLOG[blog] || blog);
+  function kindOptions(sel) { return Object.entries(KIND).filter(([k]) => k !== "daily").map(([k, v]) => h("option", { value: k, selected: k === sel }, v)); }
 
   function viewList() {
     const filt = S.filter;
     const posts = S.posts.filter((p) => filt === "all" ? true : filt === "active" ? ACTIVE.includes(p.status) : p.status === filt);
     const counts = {};
     for (const p of S.posts) counts[p.status] = (counts[p.status] || 0) + 1;
-    const ready = counts.ready || 0;
-    return h("div", { class: "wrap", style: "padding:0" },
-      h("div", { class: "row" },
-        h("span", { class: "sub grow" }, `쓰기 대기 ${counts.queued || 0} · 초안 ${counts.draft || 0} · PC 대기 ${ready} · 발행 ${counts.published || 0}`)),
+    const m = monthSummary(S.month === new Date().toISOString().slice(0, 7) ? S.month : new Date().toISOString().slice(0, 7));
+    return h("div", { class: "stack" },
+      h("button", { type: "button", class: "card", onclick: () => go("money") },
+        h("div", { class: "row" }, h("span", { class: "sub grow" }, "이번 달 목표 " + won(GOAL)), h("b", {}, won(m.net))),
+        h("div", { class: "bar" }, h("span", { style: `width:${Math.max(0, Math.min(100, m.net / GOAL * 100))}%` }))),
+      h("div", { class: "sub" }, `인터뷰 ${counts.interview || 0} · 초안 ${counts.draft || 0} · PC 대기 ${counts.ready || 0} · 발행 ${counts.published || 0}`),
       h("div", { class: "chips", role: "group", "aria-label": "상태로 거르기" },
         FILTERS.map(([k, label]) => h("button", { type: "button", class: "chip", "aria-pressed": String(filt === k), onclick: () => { S.filter = k; render(); } }, label))),
       !S.loaded ? h("div", { class: "empty" }, "글 목록을 불러오는 중이에요.")
       : posts.length ? h("div", { class: "list" }, posts.map(card))
-      : filt === "active" ? emptyState("진행 중인 글이 없어요. 글감을 받아서 '쓰기 대기'로 옮기거나, 후기를 올려 보세요.", "글감 받기", "ideas")
+      : filt === "active" ? h("div", { class: "empty" }, "진행 중인 글이 없어요. '새 글'에서 인터뷰를 시작하거나 '글감'을 받아 보세요.",
+          h("button", { type: "button", class: "btn primary", onclick: () => go("new") }, "새 글 쓰기"))
       : h("div", { class: "empty" }, "이 상태의 글이 없어요."));
   }
-
   function card(p) {
-    return h("button", { type: "button", class: "card", onclick: () => { S.openId = p.id; S.view = "post"; render(); window.scrollTo(0, 0); } },
+    return h("button", { type: "button", class: "card", onclick: () => openPost(p.id) },
       h("div", { class: "meta" }, blogTag(p.blog), pill(p.status), h("span", {}, KIND[p.kind] || ""), h("span", {}, fmt(p.updatedAt))),
       h("h3", {}, p.title || "(제목 없음)"),
       p.keyword ? h("div", { class: "sub" }, "검색어 · " + p.keyword) : null);
   }
+  function openPost(id) { S.openId = id; S.view = "post"; render(); window.scrollTo(0, 0); }
 
-  function viewIdeas() {
-    const ideas = S.posts.filter((p) => p.status === "idea");
-    const form = h("section", { class: "panel" },
-      h("h2", {}, "글감 추천 받기"),
-      h("div", { class: "row" },
-        h("label", { class: "grow" }, "블로그",
-          h("select", { id: "idea-blog" }, h("option", { value: "tistory" }, "티스토리 (정보글)"), h("option", { value: "naver" }, "네이버 (후기·일상)"))),
-        h("label", { style: "flex:0 0 96px" }, "개수", h("input", { type: "number", id: "idea-count", min: "1", max: "15", value: "5" }))),
-      h("label", {}, "원하는 주제 (비워도 돼요)", h("input", { type: "text", id: "idea-theme", placeholder: "예: 연말정산 준비, 사회초년생 적금" })),
-      h("div", { class: "row" },
-        h("button", { type: "button", class: "btn primary", id: "idea-go", disabled: !sample || S.ideasBusy || !db, onclick: () => {
-          const blog = $("#idea-blog").value;
-          const n = Math.max(1, Math.min(15, parseInt($("#idea-count").value, 10) || 5));
-          suggestIdeas(blog, n, $("#idea-theme").value.trim());
-        } }, S.ideasBusy ? "Claude가 고르는 중…" : "추천 받기"),
-        !sample ? h("span", { class: "sub" }, "이 화면에서는 Claude를 부를 수 없어요.") : null),
-      S.ideaErr ? h("div", { class: "err" }, S.ideaErr) : null);
-
-    const add = h("section", { class: "panel" },
-      h("h3", {}, "글감 직접 적기"),
-      h("div", { class: "row" },
-        h("select", { id: "add-blog", style: "flex:0 0 120px" }, h("option", { value: "tistory" }, "티스토리"), h("option", { value: "naver" }, "네이버")),
-        h("input", { type: "text", id: "add-title", class: "grow", placeholder: "예: 퇴사할 때 퇴직금 계산하는 법" }),
-        h("button", { type: "button", class: "btn", disabled: !db, onclick: async () => {
-          const t = $("#add-title").value.trim(); if (!t) return;
-          const blog = $("#add-blog").value;
-          await db.collection("posts").doc().set({ blog, kind: blog === "tistory" ? "info" : "daily", title: t.slice(0, 120), keyword: "", status: "queued", createdAt: now(), updatedAt: now(), source: "phone" });
-          $("#add-title").value = "";
-        } }, "쓰기 대기로")));
-
-    const list = h("section", { class: "panel" },
-      h("h2", {}, `받은 글감 ${ideas.length}개`),
-      ideas.length ? h("div", { class: "list" }, ideas.map((p) => h("div", { class: "idea" },
-        h("div", { class: "meta" }, blogTag(p.blog), p.keyword ? h("span", {}, "검색어 · " + p.keyword) : null),
-        h("h3", {}, p.title),
-        p.reason ? h("div", { class: "sub" }, p.reason) : null,
-        p.prep ? h("div", { class: "sub" }, "준비 · " + p.prep) : null,
-        h("div", { class: "row" },
-          h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"),
-          h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "dropped" }) }, "버리기")))))
-      : h("div", { class: "sub" }, "아직 받은 글감이 없어요. 위에서 추천을 받아 보세요."));
-    return h("div", { class: "wrap", style: "padding:0" }, form, list, add);
-  }
-
+  // ---------- view: new post (interview) ----------
   function viewNew() {
     const canPhoto = !!assets;
+    const kind = val("new-kind") || "study";
     return h("section", { class: "panel" },
-      h("h2", {}, "후기 올리기"),
-      h("div", { class: "sub" }, "사진과 메모를 올리면 네이버 말투로 후기 초안을 써요."),
+      h("h2", {}, "새 글"),
+      h("div", { class: "sub" }, "무엇을 했는지 한 줄만 적으면 Claude가 질문을 하나씩 해요. 답하고 나면 내 말투로 초안을 써요."),
+      h("label", {}, "무엇에 대한 글인가요", h("input", { type: "text", id: "new-title", placeholder: "예: 칼란영어 Stage 3 수료 / 고속터미널 군산오징어" })),
       h("div", { class: "row" },
-        h("label", { class: "grow" }, "종류",
-          h("select", { id: "new-kind" }, h("option", { value: "review" }, "체험단 (무상 제공)"), h("option", { value: "own" }, "내돈내산"), h("option", { value: "daily" }, "일상 기록"))),
-        h("label", { class: "grow" }, "블로그",
+        h("label", { class: "grow" }, "종류", h("select", { id: "new-kind", onchange: render }, kindOptions(kind))),
+        h("label", { class: "grow" }, "먼저 올릴 곳",
           h("select", { id: "new-blog" }, h("option", { value: "naver" }, "네이버"), h("option", { value: "tistory" }, "티스토리")))),
-      h("label", {}, "업체·제품 이름", h("input", { type: "text", id: "new-place", placeholder: "예: 망원동 ○○카페, ○○ 선크림" })),
-      h("label", {}, "글감 / 제목 생각 (비우면 Claude가 정해요)", h("input", { type: "text", id: "new-title" })),
-      h("label", {}, "제공처 (체험단일 때)", h("input", { type: "text", id: "new-provider", placeholder: "예: 레뷰, 업체 직접" })),
-      h("label", {}, "체험단 필수 조건 (키워드·지도·글자 수 등)", h("textarea", { id: "new-required", rows: "2" })),
-      h("label", {}, "메모 (맛·가격·느낌·아쉬운 점을 자유롭게)", h("textarea", { id: "new-memo", rows: "5", placeholder: "예: 라떼 6,500원. 산미 있음. 창가 자리 좋음. 주차 어려움." })),
-      canPhoto
-        ? h("label", {}, "사진 (올린 순서가 사진 번호가 돼요)", h("input", { type: "file", id: "new-photos", accept: "image/jpeg,image/png,image/webp,image/gif", multiple: true }))
-        : h("div", { class: "note" }, "사진 올리기는 이 작업실의 주인 계정으로 열었을 때만 돼요. 메모만으로도 초안을 쓸 수 있어요."),
+      h("label", { class: "check" }, h("input", { type: "checkbox", id: "new-both", checked: true }), "다른 블로그용 버전도 만들기 (같은 경험, 다른 글)"),
+      h("label", {}, "업체·제품·서비스 이름 (있으면)", h("input", { type: "text", id: "new-place" })),
+      kind === "review" ? h("label", {}, "제공처 (레뷰, 업체 직접 등)", h("input", { type: "text", id: "new-provider" })) : null,
+      kind === "review" ? h("label", {}, "체험단 필수 조건 (키워드·지도·글자 수 등)", h("textarea", { id: "new-required", rows: "2" })) : null,
+      h("label", {}, "메모 (생각나는 대로, 비워도 돼요)", h("textarea", { id: "new-memo", rows: "3" })),
+      canPhoto ? h("label", {}, "사진 (고른 순서가 사진 번호가 돼요)", h("input", { type: "file", id: "new-photos", accept: "image/jpeg,image/png,image/webp,image/gif", multiple: true }))
+        : h("div", { class: "note" }, "사진 올리기는 이 작업실 주인 계정으로 열었을 때만 돼요."),
       h("div", { class: "row" },
-        h("button", { type: "button", class: "btn primary", disabled: !db || S.newBusy, onclick: createReview }, S.newBusy ? "올리는 중…" : "올리고 초안 쓰기")),
+        h("button", { type: "button", class: "btn primary", disabled: !db || S.newBusy, onclick: () => createPost(true) }, S.newBusy ? "만드는 중…" : "인터뷰 시작"),
+        h("button", { type: "button", class: "btn", disabled: !db || S.newBusy, onclick: () => createPost(false) }, "인터뷰 없이 바로 초안")),
       S.newErr ? h("div", { class: "err" }, S.newErr) : null);
   }
-
-  async function createReview() {
-    const v = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
-    const place = v("new-place"), memo = v("new-memo");
-    if (!place && !memo) { S.newErr = "업체·제품 이름이나 메모 중 하나는 적어 주세요."; render(); return; }
+  async function createPost(withInterview) {
+    const title = val("new-title"), memo = val("new-memo"), place = val("new-place");
+    if (!title && !place) { S.newErr = "무엇에 대한 글인지 한 줄 적어 주세요."; render(); return; }
     const picked = $("#new-photos") ? Array.from($("#new-photos").files || []) : [];
+    const kind = val("new-kind") || "study", blog = val("new-blog") || "naver";
     S.newBusy = true; S.newErr = ""; render();
     try {
       const ids = [];
-      for (const f of picked.slice(0, 30)) {
-        const r = await assets.upload(f);
-        ids.push(r.id);
-      }
+      for (const f of picked.slice(0, 30)) ids.push((await assets.upload(f)).id);
       const ref = db.collection("posts").doc();
-      const kind = v("new-kind") || "review";
-      await ref.set({ blog: v("new-blog") || "naver", kind, place, title: v("new-title") || (place ? `${place} ${KIND[kind]} 후기` : `${KIND[kind]} 기록`),
-        provider: v("new-provider"), required: v("new-required"), memo, photos: ids,
-        status: "queued", createdAt: now(), updatedAt: now(), source: "phone" });
+      const doc = { blog, kind, title: title || `${place} ${KIND[kind]}`, place, provider: val("new-provider"), required: val("new-required"), memo, photos: ids,
+        wantOther: !!($("#new-both") && $("#new-both").checked), interview: [], status: withInterview ? "interview" : "queued", createdAt: now(), updatedAt: now(), source: "phone" };
+      await ref.set(doc);
       if (picked.length) localFiles.set(ref.id, picked);
-      S.newBusy = false; S.openId = ref.id; S.view = "post"; render();
-      const p = byId(ref.id) || { id: ref.id, blog: v("new-blog") || "naver", kind, place, title: v("new-title") || place, provider: v("new-provider"), required: v("new-required"), memo, photos: ids };
-      runDraft(p);
+      S.newBusy = false; openPost(ref.id);
+      const p = { id: ref.id, ...doc };
+      if (withInterview) askNext(p); else runDraft(p);
     } catch (e) {
       S.newBusy = false;
-      S.newErr = e && e.code === "too_large" ? "사진 한 장이 20MB를 넘어요. 작은 사진으로 바꿔 주세요."
-        : e && e.code === "quota_or_state" ? "사진 저장 공간이 찼어요. PC에서 오래된 사진을 정리해 주세요."
-        : "올리지 못했어요. 연결을 확인하고 다시 눌러 주세요.";
+      S.newErr = e && e.code === "too_large" ? "사진 한 장이 20MB를 넘어요." : e && e.code === "quota_or_state" ? "사진 저장 공간이 찼어요." : "만들지 못했어요. 다시 눌러 주세요.";
       render();
     }
   }
+  async function makeOtherVersion(p) {
+    const other = p.blog === "naver" ? "tistory" : "naver";
+    const ref = db.collection("posts").doc();
+    const doc = { blog: other, kind: other === "tistory" ? "info" : p.kind, title: p.title, place: p.place || "", provider: p.provider || "", required: p.required || "",
+      memo: p.memo || "", photos: p.photos || [], interview: p.interview || [], interviewDone: true, sourceId: p.id, status: "queued", createdAt: now(), updatedAt: now(), source: "phone" };
+    await ref.set(doc);
+    await patch(p.id, { siblingId: ref.id, wantOther: false });
+    openPost(ref.id);
+    runDraft({ id: ref.id, ...doc });
+  }
 
+  // ---------- view: ideas ----------
+  function viewIdeas() {
+    const ideas = S.posts.filter((p) => p.status === "idea");
+    return h("div", { class: "stack" },
+      h("section", { class: "panel" },
+        h("h2", {}, "글감 추천 받기"),
+        h("div", { class: "row" },
+          h("label", { class: "grow" }, "블로그", h("select", { id: "idea-blog" }, h("option", { value: "naver" }, "네이버 (기록·후기)"), h("option", { value: "tistory" }, "티스토리 (정보글)"))),
+          h("label", { style: "flex:0 0 96px" }, "개수", h("input", { type: "number", id: "idea-count", min: "1", max: "15", value: "5" }))),
+        h("label", {}, "원하는 주제 (비워도 돼요)", h("input", { type: "text", id: "idea-theme", placeholder: "예: 주말 데이트, 일본어 시작" })),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", disabled: !sample || S.ideasBusy || !db, onclick: () => {
+            suggestIdeas(val("idea-blog"), Math.max(1, Math.min(15, parseInt(val("idea-count"), 10) || 5)), val("idea-theme"));
+          } }, S.ideasBusy ? "Claude가 고르는 중…" : "추천 받기"),
+          !sample ? h("span", { class: "sub" }, "이 화면에서는 Claude를 부를 수 없어요.") : null),
+        S.ideaErr ? h("div", { class: "err" }, S.ideaErr) : null),
+      h("section", { class: "panel" },
+        h("h2", {}, `받은 글감 ${ideas.length}개`),
+        ideas.length ? h("div", { class: "list" }, ideas.map((p) => h("div", { class: "idea" },
+          h("div", { class: "meta" }, blogTag(p.blog), h("span", {}, KIND[p.kind] || ""), p.keyword ? h("span", {}, "검색어 · " + p.keyword) : null),
+          h("h3", {}, p.title),
+          p.reason ? h("div", { class: "sub" }, p.reason) : null,
+          p.prep ? h("div", { class: "sub" }, "준비 · " + p.prep) : null,
+          h("div", { class: "row" },
+            h("button", { type: "button", class: "btn primary", onclick: async () => { await patch(p.id, { status: "interview", interview: [] }); openPost(p.id); askNext({ ...p, interview: [] }); } }, "인터뷰로 쓰기"),
+            h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "queued" }) }, "나중에"),
+            h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "dropped" }) }, "버리기")))))
+        : h("div", { class: "sub" }, "아직 받은 글감이 없어요.")));
+  }
+
+  // ---------- view: campaigns ----------
+  async function evalCampaign() {
+    const raw = val("camp-raw");
+    if (!raw) { S.campErr = "체험단 공고 내용을 붙여넣어 주세요."; render(); return; }
+    S.campBusy = true; S.campErr = ""; render();
+    const p = S.profile || {};
+    const prompt = `너는 체험단 담당자다. 오늘은 ${today()}. 아래 공고를 글쓴이 기준으로 100점 만점으로 평가한다.
+
+${profileBlock()}
+[방문 가능 지역 — 평가에만 쓰고 결과 문장에 동네 이름을 쓰지 말 것]
+${p.regions || "평일 강남 근처, 주말 서울 전역(서남권은 꺼림)"}
+
+[배점]
+관심사 부합 25 / 이동 부담 20 / 실제 절감(원래 쓸 돈 중 줄어드는 금액) 20 / 의무 부담(사진·글자 수·기한·재방문) 15 / 일정 맞추기 10 / 공고 신뢰도·조건 명확성 10
+80점 이상 추천, 60~79 조건부, 60 미만 비추천. 원래 쓸 생각이 없던 혜택의 절감액은 0원으로 본다.
+
+[공고]
+${raw.slice(0, 6000)}
+
+JSON 하나만: {"name":"업체·상품","platform":"모집 사이트","offer":"제공 내용","listValue":정가상당숫자,"saving":예상실제절감숫자,"extraCost":추가비용숫자,"location":"방문 위치(구 단위)","deadline":"신청 마감","duties":"후기 의무 요약","score":0~100,"breakdown":[{"item":"관심사 부합","points":0,"max":25,"reason":"한 줄"}],"verdict":"추천|조건부|비추천","summary":"판단 이유 두 문장","applyText":"신청서에 쓸 신청 문구(3~4문장, 블로그 성격과 관심사 연결, 신상 정보 없이)"}`;
+    try {
+      const r = await sample.json(prompt, { cache: false });
+      if (!r || typeof r !== "object") throw { code: "invalid_json" };
+      const num = (x) => Math.max(0, Math.round(Number(x) || 0));
+      await db.collection("campaigns").doc().set({
+        name: String(r.name || "체험단").slice(0, 100), platform: String(r.platform || "").slice(0, 40), offer: String(r.offer || "").slice(0, 300),
+        listValue: num(r.listValue), saving: num(r.saving), extraCost: num(r.extraCost), location: String(r.location || "").slice(0, 60),
+        deadline: String(r.deadline || "").slice(0, 60), duties: String(r.duties || "").slice(0, 300), score: Math.min(100, num(r.score)),
+        breakdown: (Array.isArray(r.breakdown) ? r.breakdown : []).slice(0, 8).map((b) => ({ item: String(b.item || ""), points: num(b.points), max: num(b.max), reason: String(b.reason || "").slice(0, 160) })),
+        verdict: String(r.verdict || ""), summary: String(r.summary || "").slice(0, 400), applyText: String(r.applyText || "").slice(0, 800),
+        link: val("camp-link"), raw: raw.slice(0, 4000), status: "review", createdAt: now(), updatedAt: now() });
+      $("#camp-raw").value = ""; if ($("#camp-link")) $("#camp-link").value = "";
+    } catch (e) { S.campErr = errText(e); }
+    S.campBusy = false; render();
+  }
+  const CAMP_STATUS = { review: "검토", applied: "신청함", chosen: "선정", rejected: "탈락", done: "완료", pass: "패스" };
+  function viewCamp() {
+    const camps = S.camps;
+    return h("div", { class: "stack" },
+      h("section", { class: "panel" },
+        h("h2", {}, "체험단 평가"),
+        h("div", { class: "sub" }, "레뷰·리뷰노트·디너의여왕 같은 곳의 공고를 길게 눌러 복사해서 붙여넣으면, 관심사·이동·실제 절감 기준으로 100점 평가하고 신청 문구를 써 줘요. 신청은 직접 해요."),
+        h("label", {}, "공고 내용", h("textarea", { id: "camp-raw", rows: "5" })),
+        h("label", {}, "공고 링크 (있으면)", h("input", { type: "text", id: "camp-link", placeholder: "https://" })),
+        h("div", { class: "row" }, h("button", { type: "button", class: "btn primary", disabled: !sample || S.campBusy, onclick: evalCampaign }, S.campBusy ? "평가하는 중…" : "평가 받기")),
+        S.campErr ? h("div", { class: "err" }, S.campErr) : null),
+      camps.length ? h("div", { class: "list" }, camps.map(campCard)) : h("div", { class: "empty" }, "평가한 체험단이 아직 없어요."));
+  }
+  function campCard(c) {
+    const cls = c.score >= 80 ? "good" : c.score >= 60 ? "mid" : "low";
+    const ref = db.collection("campaigns").doc(c.id);
+    const upd = (data) => write("c" + c.id, () => ref.update({ ...data, updatedAt: now() }));
+    return h("section", { class: "panel" },
+      h("div", { class: "row" }, h("span", { class: "score" }, String(c.score)), h("span", { class: "pill " + cls }, c.verdict || ""),
+        h("span", { class: "sub grow" }, [c.platform, c.location, c.deadline && "마감 " + c.deadline].filter(Boolean).join(" · "))),
+      h("h3", {}, c.name),
+      c.offer ? h("div", { class: "sub" }, "제공 · " + c.offer) : null,
+      h("div", { class: "sub" }, `정가 상당 ${won(c.listValue)} · 실제 절감 ${won(c.saving)}${c.extraCost ? " · 추가 비용 " + won(c.extraCost) : ""}`),
+      c.duties ? h("div", { class: "sub" }, "의무 · " + c.duties) : null,
+      c.summary ? h("div", {}, c.summary) : null,
+      c.breakdown && c.breakdown.length ? h("ul", { class: "checks" }, c.breakdown.map((b) => h("li", {}, `${b.item} ${b.points}/${b.max} · ${b.reason}`))) : null,
+      c.link && /^https:\/\//.test(c.link) ? h("a", { href: c.link, target: "_blank", rel: "noopener", class: "sub" }, "공고 열기") : null,
+      h("div", { class: "row" },
+        c.applyText ? h("button", { type: "button", class: "btn", onclick: async (ev) => { try { await navigator.clipboard.writeText(c.applyText); ev.currentTarget.textContent = "✓ 복사함"; } catch { ev.currentTarget.textContent = "복사 안 됨"; } } }, "신청 문구 복사") : null,
+        h("select", { "aria-label": "상태", onchange: (ev) => upd({ status: ev.target.value }) }, Object.entries(CAMP_STATUS).map(([k, v]) => h("option", { value: k, selected: c.status === k }, v))),
+        c.status === "chosen" && !c.postId ? h("button", { type: "button", class: "btn primary", onclick: async () => {
+          const pref = db.collection("posts").doc();
+          const doc = { blog: "naver", kind: "review", title: `${c.name} 체험단 후기`, place: c.name, provider: c.platform, required: c.duties, memo: c.offer,
+            photos: [], interview: [], wantOther: false, campaignId: c.id, status: "queued", createdAt: now(), updatedAt: now(), source: "phone" };
+          await pref.set(doc); await upd({ postId: pref.id }); openPost(pref.id);
+        } }, "후기 글 만들기") : null,
+        c.postId ? h("button", { type: "button", class: "btn", onclick: () => openPost(c.postId) }, "후기 글 보기") : null));
+  }
+
+  // ---------- view: money ----------
+  function monthSummary(month) {
+    const items = S.ledger.filter((x) => (x.date || "").slice(0, 7) === month);
+    const sum = (t) => items.filter((x) => x.type === t).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    const income = sum("income"), saving = sum("saving"), cost = sum("cost"), minutes = sum("time");
+    const cashNet = income - cost, net = cashNet + saving;
+    return { items, income, saving, cost, minutes, cashNet, net, perHour: minutes > 0 ? Math.round(net / (minutes / 60)) : null };
+  }
+  function shiftMonth(delta) { const [y, m] = S.month.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); S.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; render(); }
+  async function addLedger() {
+    const amount = Math.round(Number(val("lg-amount").replace(/[^\d.-]/g, "")) || 0);
+    if (!amount) { S.ledgerErr = "금액(시간은 분)을 적어 주세요."; render(); return; }
+    S.ledgerErr = "";
+    await db.collection("ledger").doc().set({ date: val("lg-date") || ymd(), type: val("lg-type") || "income", source: val("lg-source"), amount, note: val("lg-note"), createdAt: now() });
+    $("#lg-amount").value = ""; $("#lg-note").value = "";
+    render();
+  }
+  async function monthReport(month) {
+    const m = monthSummary(month);
+    const pubs = S.posts.filter((p) => p.status === "published" && (p.publishedAt || "").slice(0, 7) === month).map((p) => `${BLOG[p.blog]} · ${p.title}`);
+    S.reportBusy = true; render();
+    const prompt = `블로그 부업의 ${month} 월말 보고서를 쓴다. 목표는 순경제적 이익 월 ${won(GOAL)}, 평일 관리 10분, 운영비 월 1만 원 이내.
+[숫자] 현금 수익 ${won(m.income)}, 운영 비용 ${won(m.cost)}, 현금 순수익 ${won(m.cashNet)}, 실제 절감 ${won(m.saving)}, 순경제적 이익 ${won(m.net)}, 투입 시간 ${m.minutes}분${m.perHour != null ? `, 시간당 ${won(m.perHour)}` : ""}.
+[장부] ${m.items.map((x) => `${x.date} ${LEDGER_TYPE[x.type]} ${x.source || ""} ${x.type === "time" ? x.amount + "분" : won(x.amount)} ${x.note || ""}`).join(" / ") || "기록 없음"}
+[발행한 글] ${pubs.join(" / ") || "없음"}
+${profileBlock()}
+형식: "잘된 점", "비효율", "다음 달: 확대 / 유지 / 중단" 세 부분, 각 2~3줄. 숫자를 지어내지 않고, 자료가 없으면 '미집계'라고 쓴다. 담백한 ~다체.`;
+    try {
+      const { text } = await sample(prompt, { cache: false });
+      await db.doc("reports/" + month).set({ month, text, at: now(), net: m.net });
+    } catch (e) { S.ledgerErr = errText(e); }
+    S.reportBusy = false; render();
+  }
+  function viewMoney() {
+    const m = monthSummary(S.month);
+    const pct = Math.max(0, Math.min(100, m.net / GOAL * 100));
+    const rep = S.reports[S.month];
+    return h("div", { class: "stack" },
+      h("section", { class: "panel" },
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn small", onclick: () => shiftMonth(-1), "aria-label": "이전 달" }, "‹"),
+          h("h2", { class: "grow", style: "text-align:center" }, S.month.replace("-", "년 ") + "월"),
+          h("button", { type: "button", class: "btn small", onclick: () => shiftMonth(1), "aria-label": "다음 달" }, "›")),
+        h("div", { class: "tiles" },
+          h("div", { class: "tile main" }, h("span", { class: "k" }, `순경제적 이익 · 목표 ${won(GOAL)}`), h("span", { class: "v" }, won(m.net)), h("div", { class: "bar" }, h("span", { style: `width:${pct}%` }))),
+          h("div", { class: "tile" }, h("span", { class: "k" }, "현금 수익"), h("span", { class: "v" }, won(m.income))),
+          h("div", { class: "tile" }, h("span", { class: "k" }, "실제 절감"), h("span", { class: "v" }, won(m.saving))),
+          h("div", { class: "tile" }, h("span", { class: "k" }, "운영 비용"), h("span", { class: "v" }, won(m.cost))),
+          h("div", { class: "tile" }, h("span", { class: "k" }, "시간당"), h("span", { class: "v" }, m.perHour == null ? "미집계" : won(m.perHour)))),
+        h("div", { class: "sub" }, "순경제적 이익 = 현금 수익 − 운영 비용 + 실제 절감. 체험단 절감은 원래 쓸 생각이었던 돈 중 실제로 줄어든 만큼만 적어요.")),
+      h("section", { class: "panel" },
+        h("h3", {}, "기록하기"),
+        h("div", { class: "row" },
+          h("label", { class: "grow" }, "날짜", h("input", { type: "date", id: "lg-date", value: ymd() })),
+          h("label", { class: "grow" }, "종류", h("select", { id: "lg-type" }, Object.entries(LEDGER_TYPE).map(([k, v]) => h("option", { value: k }, v))))),
+        h("div", { class: "row" },
+          h("label", { class: "grow" }, "출처", h("select", { id: "lg-source" }, ["애드포스트", "애드센스", "원고료", "체험단", "구독·도구", "교통비", "블로그 작업", "기타"].map((s) => h("option", { value: s }, s)))),
+          h("label", { class: "grow" }, "금액 (시간은 분)", h("input", { type: "text", id: "lg-amount", inputmode: "numeric", placeholder: "예: 15000" }))),
+        h("label", {}, "메모", h("input", { type: "text", id: "lg-note" })),
+        h("div", { class: "row" }, h("button", { type: "button", class: "btn primary", disabled: !db, onclick: addLedger }, "기록")),
+        S.ledgerErr ? h("div", { class: "err" }, S.ledgerErr) : null),
+      h("section", { class: "panel" },
+        h("h3", {}, `이번 달 장부 ${m.items.length}건`),
+        m.items.length ? h("div", { class: "ledger" }, m.items.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((x) => h("div", { class: "item" },
+          h("span", { class: "sub" }, (x.date || "").slice(5)),
+          h("span", {}, `${LEDGER_TYPE[x.type] || ""}${x.source ? " · " + x.source : ""}${x.note ? " · " + x.note : ""}`),
+          h("span", { class: "amt " + (x.type === "cost" ? "minus" : x.type === "time" ? "" : "plus") }, x.type === "time" ? x.amount + "분" : (x.type === "cost" ? "−" : "+") + won(x.amount)),
+          S.confirmDel === x.id
+            ? h("button", { type: "button", class: "btn small danger", onclick: async () => { S.confirmDel = null; await db.collection("ledger").doc(x.id).delete(); } }, "삭제")
+            : h("button", { type: "button", class: "link", "aria-label": "지우기", onclick: () => { S.confirmDel = x.id; render(); } }, "×"))))
+        : h("div", { class: "sub" }, "이번 달 기록이 없어요.")),
+      h("section", { class: "panel" },
+        h("div", { class: "row" }, h("h3", { class: "grow" }, "월말 보고서"),
+          h("button", { type: "button", class: "btn", disabled: !sample || S.reportBusy, onclick: () => monthReport(S.month) }, S.reportBusy ? "쓰는 중…" : rep ? "다시 쓰기" : "쓰기")),
+        rep ? h("div", { class: "report" }, rep.text) : h("div", { class: "sub" }, "장부와 발행한 글로 잘된 점, 비효율, 다음 달 계획을 정리해요.")));
+  }
+
+  // ---------- view: profile ----------
+  function viewProfile() {
+    const p = S.profile || {};
+    const field = (id, label, value, rows, help) => h("label", {}, label, help ? h("span", { class: "sub" }, help) : null, h("textarea", { id, rows: String(rows) }, value || ""));
+    return h("div", { class: "stack" },
+      h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"),
+      h("section", { class: "panel" },
+        h("h2", {}, "내 정보"),
+        h("div", { class: "sub" }, "Claude가 글감·인터뷰·원고·체험단 평가 때마다 읽어요. 이 페이지는 나만 볼 수 있어요."),
+        field("pf-about", "나에 대해 (글에 써도 되는 것)", p.about, 4),
+        field("pf-interests", "관심사", p.interests, 3),
+        field("pf-hidden", "글에 절대 쓰지 않을 것", p.hidden || DEFAULT_HIDDEN, 3),
+        field("pf-regions", "체험단 방문 가능 지역 (평가에만 쓰고 글에는 안 써요)", p.regions, 2),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: async () => {
+            await saveProfile({ about: val("pf-about"), interests: val("pf-interests"), hidden: val("pf-hidden"), regions: val("pf-regions") });
+            S.profileMsg = "저장했어요."; render();
+          } }, "저장"),
+          S.profileMsg ? h("span", { class: "sub" }, S.profileMsg) : null)),
+      h("section", { class: "panel" },
+        h("h3", {}, `인터뷰로 알게 된 것 ${(p.learned || []).length}개`),
+        (p.learned || []).length ? h("div", { class: "ledger" }, p.learned.map((x, i) => h("div", { class: "item" },
+          h("span", { class: "grow" }, x.text), h("span", { class: "sub" }, fmt(x.at)),
+          h("button", { type: "button", class: "link", "aria-label": "지우기", onclick: () => saveProfile({ learned: p.learned.filter((_, j) => j !== i) }) }, "×"))))
+        : h("div", { class: "sub" }, "인터뷰를 하면 오래 쓸 만한 사실이 여기에 쌓여요. 틀린 건 ×로 지우세요.")));
+  }
+
+  // ---------- post detail pieces ----------
   function renderBody(text) {
     const box = h("div", { class: "body" });
     for (const line of String(text).split("\n")) {
       if (/^#{2,6}\s+/.test(line)) { box.append(h("span", { class: "h" }, line.replace(/^#{2,6}\s+/, "")), "\n"); continue; }
-      const parts = line.split(/(\[(?:사진|메모 필요|확인 필요|경험 한 줄)[^\]]*\])/);
-      for (const part of parts) {
+      for (const part of line.split(/(\[(?:사진|메모 필요|확인 필요|경험 한 줄)[^\]]*\])/)) {
         if (/^\[사진/.test(part)) box.append(h("span", { class: "ph" }, part));
         else if (/^\[(메모 필요|확인 필요|경험 한 줄)/.test(part)) box.append(h("mark", { class: "need" }, part));
         else if (part) box.append(part);
@@ -452,13 +760,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     }
     return box;
   }
-
-  function plainCopy(p) {
-    const d = p.draft || {};
-    return `${(d.titles || [])[0] || p.title}\n\n${d.body || ""}\n\n${(d.tags || []).join(" ")}`;
-  }
-
-  // ---------- phone publishing ----------
   function chunks(body) {
     const out = []; let cur = [];
     const flush = () => { const t = cur.join("\n").trim(); if (t) out.push({ type: "text", text: t }); cur = []; };
@@ -470,20 +771,41 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     flush();
     return out;
   }
-  function needCount(d) { return ((d.body || "").match(/\[(메모 필요|확인 필요|경험 한 줄)[^\]]*\]/g) || []).length; }
+  const needCount = (d) => ((d.body || "").match(/\[(메모 필요|확인 필요|경험 한 줄)[^\]]*\]/g) || []).length;
   function copyButton(p, key, label, text) {
     const done = S.copied[p.id] && S.copied[p.id][key];
     return h("button", { type: "button", class: "btn" + (done ? "" : " primary"), onclick: async (ev) => {
       const btn = ev.currentTarget;
-      try {
-        await navigator.clipboard.writeText(text);
-        S.copied[p.id] = { ...(S.copied[p.id] || {}), [key]: true };
-        render();
-      } catch {
-        btn.textContent = "복사 안 됨 · 글을 길게 눌러 복사";
-      }
+      try { await navigator.clipboard.writeText(text); S.copied[p.id] = { ...(S.copied[p.id] || {}), [key]: true }; render(); }
+      catch { btn.textContent = "복사 안 됨 · 글을 길게 눌러 복사"; }
     } }, done ? "✓ " + label : label);
   }
+
+  function interviewPanel(p) {
+    const list = p.interview || [];
+    const pending = list.length && list[list.length - 1].a == null ? list[list.length - 1] : null;
+    const st = S.iv[p.id] || {};
+    const g = GUIDE[p.kind] || GUIDE.daily;
+    const done = list.filter((x) => x.a != null).length;
+    return h("section", { class: "panel" },
+      h("div", { class: "row" }, h("h2", { class: "grow" }, "인터뷰"), h("span", { class: "sub" }, `${done} / 보통 ${g.q}개`)),
+      list.filter((x) => x.a != null).length ? h("div", { class: "qa" }, list.filter((x) => x.a != null).map((x) => h("div", {}, h("div", { class: "q" }, "Q. " + x.q), h("div", { class: "a" }, x.a)))) : null,
+      st.busy ? h("div", { class: "sub" }, "다음 질문을 고르는 중…") : null,
+      pending && !st.busy ? h("div", { class: "qa" },
+        h("div", { class: "now" }, pending.q),
+        pending.hint ? h("div", { class: "sub" }, "예: " + pending.hint) : null,
+        h("textarea", { id: "ans-" + p.id, rows: "3", placeholder: "한두 줄이면 충분해요" }),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: () => { const a = val("ans-" + p.id); if (!a) return; answer(p, a); } }, "답하기"),
+          h("button", { type: "button", class: "btn", onclick: () => answer(p, "") }, "건너뛰기"),
+          h("button", { type: "button", class: "btn", onclick: async () => { await patch(p.id, { interview: list.filter((x) => x.a != null) }); finishInterview({ ...p, interview: list.filter((x) => x.a != null) }); } }, "그만 묻고 초안 쓰기"))) : null,
+      !pending && !st.busy ? h("div", { class: "row" },
+        h("button", { type: "button", class: "btn primary", disabled: !sample, onclick: () => askNext(p) }, done ? "질문 더 받기" : "첫 질문 받기"),
+        done ? h("button", { type: "button", class: "btn", onclick: () => finishInterview(p) }, "초안 쓰기") : null) : null,
+      st.err ? h("div", { class: "err" }, st.err) : null,
+      st.msg ? h("div", { class: "note ok" }, st.msg) : null);
+  }
+
   function publishPanel(p) {
     const d = p.draft;
     const parts = chunks(d.body || "");
@@ -494,12 +816,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
       h("h2", {}, "폰으로 올리기"),
       needs ? h("div", { class: "note" }, `노란 표시 ${needs}곳이 남아 있어요. 수정 요청으로 채운 뒤 올리세요.`) : null,
       step(1, "블로그 앱에서 새 글 열기",
-        h("div", { class: "sub" }, p.blog === "naver" ? "네이버 블로그 앱 → 글쓰기" : "티스토리 앱 → 글쓰기"),
         h("a", { href: BLOG_HOME[p.blog], target: "_blank", rel: "noopener", class: "sub" }, (BLOG[p.blog] || "") + " 열기")),
-      step(2, "제목 붙여넣기",
-        h("div", { class: "row" }, (d.titles && d.titles.length ? d.titles : [p.title]).map((t, i) => copyButton(p, "t" + i, t, t)))),
+      step(2, "제목 붙여넣기", h("div", { class: "row" }, (d.titles && d.titles.length ? d.titles : [p.title]).map((t, i) => copyButton(p, "t" + i, t, t)))),
       step(3, "본문을 순서대로 붙여넣기",
-        h("div", { class: "sub" }, "글 조각을 복사해 붙여넣고, 사진 칸이 나오면 그 사진을 넣으세요."),
+        h("div", { class: "sub" }, "조각을 복사해 붙여넣고, 사진 칸이 나오면 그 사진을 넣으세요."),
         h("div", { class: "list" }, parts.map((c, i) => {
           if (c.type === "photo") {
             const id = p.photos && p.photos[c.n - 1];
@@ -513,15 +833,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             h("span", { class: "sub grow", style: "overflow-wrap:anywhere" }, preview.length > 70 ? preview.slice(0, 70) + "…" : preview),
             copyButton(p, "c" + i, `조각 ${i + 1 - photoIdx} 복사`, c.text));
         }))),
-      step(4, "태그 넣기",
-        d.tags && d.tags.length ? h("div", { class: "row" }, h("span", { class: "tags grow" }, d.tags.join(" ")),
-          copyButton(p, "tags", p.blog === "naver" ? "태그 복사" : "태그 복사 (# 없이)", p.blog === "naver" ? d.tags.join(" ") : d.tags.map((t) => t.replace(/^#/, "")).join(", "))) : h("div", { class: "sub" }, "태그 없음")),
+      step(4, "태그 넣기", d.tags && d.tags.length ? h("div", { class: "row" }, h("span", { class: "tags grow" }, d.tags.join(" ")),
+        copyButton(p, "tags", "태그 복사", p.blog === "naver" ? d.tags.join(" ") : d.tags.map((t) => t.replace(/^#/, "")).join(", "))) : h("div", { class: "sub" }, "태그 없음")),
       step(5, "앱에서 발행하고 여기서 표시하기",
+        p.kind === "review" || p.kind === "own" ? h("div", { class: "row" },
+          h("label", { class: "grow" }, p.kind === "review" ? "체험단으로 실제 아낀 돈 (원래 쓸 생각이었던 만큼만)" : "글로 생긴 수익 (원고료 등, 없으면 비움)",
+            h("input", { type: "text", id: "pub-amt-" + p.id, inputmode: "numeric", placeholder: "예: 25000" }))) : null,
         h("div", { class: "row" },
-          h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "published", publishedAt: now(), publishedFrom: "phone" }) }, "발행했어요"))));
+          h("button", { type: "button", class: "btn primary", onclick: async () => {
+            const amt = Math.round(Number(val("pub-amt-" + p.id).replace(/[^\d]/g, "")) || 0);
+            if (amt) await db.collection("ledger").doc().set({ date: ymd(), type: p.kind === "review" ? "saving" : "income", source: p.kind === "review" ? "체험단" : "원고료", amount: amt, note: p.title.slice(0, 60), postId: p.id, createdAt: now() });
+            await patch(p.id, { status: "published", publishedAt: now(), publishedFrom: "phone" });
+          } }, "발행했어요"))));
   }
 
-  // ---------- law check ----------
   async function lawCall(p, tool, input) {
     S.checkStep[p.id] = tool === "search_law" ? `법령 찾는 중: ${input.query}` : `조문 읽는 중: ${input.lawName} ${input.jo}`;
     render();
@@ -560,8 +885,7 @@ ${(p.draft.body || "").slice(0, 20000)}
     try {
       const res = await sample.json(prompt, { tools });
       const findings = (res && Array.isArray(res.findings) ? res.findings : []).slice(0, 20).map((f) => ({
-        quote: String(f.quote || "").slice(0, 300), verdict: String(f.verdict || ""), replace: String(f.replace || "").slice(0, 600), source: String(f.source || "").slice(0, 120)
-      }));
+        quote: String(f.quote || "").slice(0, 300), verdict: String(f.verdict || ""), replace: String(f.replace || "").slice(0, 600), source: String(f.source || "").slice(0, 120) }));
       await patch(p.id, { check: { at: now(), findings } });
     } catch (e) {
       if (!S.checkErr[p.id]) S.checkErr[p.id] = errText(e);
@@ -591,24 +915,29 @@ ${(p.draft.body || "").slice(0, 20000)}
 
   function viewPost() {
     const p = byId(S.openId);
-    if (!p) return h("div", { class: "wrap", style: "padding:0" }, h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"), h("div", { class: "empty" }, "이 글을 찾을 수 없어요."));
+    if (!p) return h("div", { class: "stack" }, h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"), h("div", { class: "empty" }, "이 글을 찾을 수 없어요."));
     const busy = S.busy[p.id];
     const d = p.draft;
     const editing = S.editing[p.id];
+    const src = p.sourceId ? byId(p.sourceId) : null, sib = p.siblingId ? byId(p.siblingId) : null;
     const top = h("section", { class: "panel" },
       h("div", { class: "meta" }, blogTag(p.blog), pill(p.status), h("span", {}, KIND[p.kind] || ""), h("span", {}, "고친 날 " + fmt(p.updatedAt))),
       h("h2", {}, p.title),
       p.keyword ? h("div", { class: "sub" }, "검색어 · " + p.keyword) : null,
       p.place ? h("div", { class: "sub" }, "업체·제품 · " + p.place) : null,
       p.required ? h("div", { class: "sub" }, "필수 조건 · " + p.required) : null,
+      src ? h("button", { type: "button", class: "link", onclick: () => openPost(src.id) }, `같은 경험의 ${BLOG[src.blog]} 글 보기`) : null,
+      sib ? h("button", { type: "button", class: "link", onclick: () => openPost(sib.id) }, `같은 경험의 ${BLOG[sib.blog]} 글 보기`) : null,
       p.photos && p.photos.length ? h("div", { class: "photos" }, p.photos.map((id, i) =>
         h("figure", {}, h("img", { src: "/_blob/" + id, alt: `사진 ${i + 1}`, loading: "lazy" }), h("figcaption", {}, String(i + 1))))) : null,
       h("label", {}, "메모", h("textarea", { id: "memo-" + p.id, rows: "3" }, p.memo || "")),
       h("div", { class: "row" },
         h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { memo: $("#memo-" + p.id).value }) }, "메모 저장"),
-        h("button", { type: "button", class: "btn primary", disabled: !!busy || !sample, onclick: () => runDraft({ ...p, memo: $("#memo-" + p.id).value }) }, d ? "처음부터 다시 쓰기" : "초안 쓰기")));
+        !p.interviewDone && !d && p.status !== "interview" ? h("button", { type: "button", class: "btn primary", disabled: !sample, onclick: async () => { await patch(p.id, { status: "interview" }); askNext(p); } }, "인터뷰로 쓰기") : null,
+        h("button", { type: "button", class: "btn" + (d || p.status === "interview" ? "" : " primary"), disabled: !!busy || !sample, onclick: () => runDraft({ ...p, memo: $("#memo-" + p.id).value }) }, d ? "처음부터 다시 쓰기" : "바로 초안 쓰기")));
 
     const parts = [h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"), top];
+    if (p.status === "interview" || (p.interview && p.interview.length && !d)) parts.push(interviewPanel(p));
 
     if (busy) {
       parts.push(h("section", { class: "panel" }, h("div", { class: "sub" }, busy + " (보통 30초~1분 걸려요)"),
@@ -632,39 +961,32 @@ ${(p.draft.body || "").slice(0, 20000)}
             d.tags && d.tags.length ? h("div", { class: "tags" }, d.tags.join(" ")) : null);
       parts.push(h("section", { class: "panel" },
         h("div", { class: "row" }, h("h2", { class: "grow" }, "초안"),
-          !editing ? h("button", { type: "button", class: "btn", onclick: () => { S.editing[p.id] = true; render(); } }, "직접 고치기") : null,
-          !editing ? h("button", { type: "button", class: "btn", onclick: async (ev) => {
-            const btn = ev.currentTarget;
-            try { await navigator.clipboard.writeText(plainCopy(p)); btn.textContent = "복사했어요"; }
-            catch { btn.textContent = "복사 안 됨"; }
-            setTimeout(() => { btn.textContent = "복사"; }, 1600);
-          } }, "복사") : null),
+          !editing ? h("button", { type: "button", class: "btn", onclick: () => { S.editing[p.id] = true; render(); } }, "직접 고치기") : null),
         draftBox,
         d.checks && d.checks.length ? h("div", {}, h("div", { class: "sub" }, "발행 전에 채우거나 확인할 것"), h("ul", { class: "checks" }, d.checks.map((c) => h("li", {}, c)))) : null));
-
       parts.push(h("section", { class: "panel" },
         h("h3", {}, "수정 요청"),
-        h("textarea", { id: "req-" + p.id, rows: "3", placeholder: "예: 도입부를 3줄로 줄여줘 / [경험 한 줄]에 '월말 결산 때 이 표를 썼다' 넣어줘" }),
+        h("textarea", { id: "req-" + p.id, rows: "3", placeholder: "예: 도입부를 3줄로 줄여줘 / [메모 필요: 가격]은 15,000원이야" }),
         h("div", { class: "row" },
-          h("button", { type: "button", class: "btn primary", disabled: !sample, onclick: () => {
-            const r = $("#req-" + p.id).value.trim(); if (!r) return; runDraft(p, r);
-          } }, "Claude에게 고쳐 달라고 하기")),
+          h("button", { type: "button", class: "btn primary", disabled: !sample, onclick: () => { const r = val("req-" + p.id); if (r) runDraft(p, r); } }, "Claude에게 고쳐 달라고 하기")),
         p.history && p.history.length ? h("ol", { class: "history" }, p.history.map((x) => h("li", {}, `${fmt(x.at)} · ${x.req}`))) : null));
+      if (!p.siblingId && !p.sourceId) parts.push(h("section", { class: "panel" },
+        h("div", { class: "row" },
+          h("div", { class: "grow" }, h("h3", {}, (p.blog === "naver" ? "티스토리" : "네이버") + " 버전 만들기"),
+            h("div", { class: "sub" }, p.blog === "naver" ? "같은 경험으로 검색용 정보글을 새로 써요. 문장이 겹치지 않게 해요." : "같은 경험으로 후기형 글을 새로 써요.")),
+          h("button", { type: "button", class: "btn" + (p.wantOther ? " primary" : ""), disabled: !sample, onclick: () => makeOtherVersion(p) }, "만들기"))));
       if (mcp && toolsOk && sample) parts.push(checkPanel(p));
       if (["draft", "ready", "pasted"].includes(p.status)) parts.push(publishPanel(p));
     }
 
     if (S.msg[p.id]) parts.push(h("div", { class: "note" }, S.msg[p.id]));
 
-    const flow = h("section", { class: "panel" }, h("h3", {}, "다음 단계"));
     const row = h("div", { class: "row" });
-    if (p.status === "idea") row.append(h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"));
-    if (p.status === "draft") row.append(h("span", { class: "sub grow" }, "폰으로 바로 올리거나, PC가 켜져 있을 때 붙여넣게 보낼 수 있어요."),
+    if (p.status === "idea") row.append(h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"));
+    if (p.status === "draft") row.append(h("span", { class: "sub grow" }, "PC가 켜져 있을 때 자동으로 붙여넣게 보낼 수도 있어요."),
       h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "ready" }) }, "PC로 보내기"));
-    if (p.status === "ready") row.append(h("span", { class: "sub grow" }, "PC에서 /blog-sync 를 실행하면 블로그 글쓰기 창에 붙여넣어요. 폰으로 올려도 돼요."),
+    if (p.status === "ready") row.append(h("span", { class: "sub grow" }, "PC에서 /blog-sync 를 실행하면 붙여넣어요. 폰으로 올려도 돼요."),
       h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "draft" }) }, "다시 초안으로"));
-    if (p.status === "pasted") row.append(h("span", { class: "sub grow" }, "PC에서 임시저장까지 했어요. 확인하고 발행한 뒤 눌러 주세요."),
-      h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "published", publishedAt: now() }) }, "발행했어요"));
     if (p.status === "dropped") row.append(h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "idea" }) }, "글감으로 되살리기"));
     if (p.status !== "dropped" && p.status !== "published") {
       if (S.confirmDrop === p.id) row.append(h("span", { class: "sub" }, "정말 버릴까요?"),
@@ -672,9 +994,8 @@ ${(p.draft.body || "").slice(0, 20000)}
         h("button", { type: "button", class: "btn", onclick: () => { S.confirmDrop = null; render(); } }, "취소"));
       else row.append(h("button", { type: "button", class: "btn danger", onclick: () => { S.confirmDrop = p.id; render(); } }, "버리기"));
     }
-    flow.append(row);
-    parts.push(flow);
-    return h("div", { class: "wrap", style: "padding:0" }, parts);
+    parts.push(h("section", { class: "panel" }, h("h3", {}, "다음 단계"), row));
+    return h("div", { class: "stack" }, parts);
   }
 
   // ---------- render ----------
@@ -682,16 +1003,25 @@ ${(p.draft.body || "").slice(0, 20000)}
   function render() {
     const main = $("#main");
     const keep = {};
-    for (const el of main.querySelectorAll("input[id], textarea[id], select[id]")) if (el.type !== "file") keep[el.id] = el.value;
-    const files = $("#new-photos") ? $("#new-photos") : null;
-    main.replaceChildren(S.view === "ideas" ? viewIdeas() : S.view === "new" ? viewNew() : S.view === "post" ? viewPost() : viewList());
-    for (const [id, val] of Object.entries(keep)) { const el = document.getElementById(id); if (el && el.value !== val) el.value = val; }
+    for (const el of main.querySelectorAll("input[id], textarea[id], select[id]")) {
+      if (el.type === "file") continue;
+      keep[el.id] = el.type === "checkbox" ? el.checked : el.value;
+    }
+    const files = $("#new-photos");
+    const views = { ideas: viewIdeas, new: viewNew, post: viewPost, camp: viewCamp, money: viewMoney, profile: viewProfile, list: viewList };
+    main.replaceChildren((views[S.view] || viewList)());
+    for (const [id, v] of Object.entries(keep)) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = v; else if (el.value !== v) el.value = v;
+    }
     if (files && $("#new-photos")) $("#new-photos").replaceWith(files);
     const tabView = S.view === "post" ? "list" : S.view;
     for (const b of document.querySelectorAll("nav.tabs button")) b.setAttribute("aria-current", b.dataset.view === tabView ? "page" : "false");
-    $("#conn").textContent = !db ? (S.dbGone ? "저장소에 연결할 수 없어요" : "연결 중…") : S.stale ? "연결이 느려요 · 예전 내용일 수 있어요" : `글 ${S.posts.filter((p) => p.status !== "dropped").length}개`;
+    $("#conn").textContent = !db ? (S.dbGone ? "저장소에 연결할 수 없어요" : "연결 중…") : S.stale ? "연결이 느려요" : `글 ${S.posts.filter((p) => p.status !== "dropped").length}개`;
   }
   for (const b of document.querySelectorAll("nav.tabs button")) b.addEventListener("click", () => go(b.dataset.view));
+  $("#btn-profile").addEventListener("click", () => go("profile"));
 
   render();
 
@@ -702,13 +1032,18 @@ ${(p.draft.body || "").slice(0, 20000)}
     if (sample) { try { const lim = await sample.limits(); imgLimits = lim && lim.images ? lim.images : null; toolsOk = !!(lim && lim.tools); } catch { imgLimits = null; toolsOk = false; } }
     if (!db) { S.dbGone = true; render(); return; }
     const timer = setTimeout(() => { S.stale = true; render(); }, 10000);
+    const fail = () => { clearTimeout(timer); S.loaded = true; S.stale = true; render(); };
     db.collection("posts").orderBy("updatedAt", "desc").limit(500).onSnapshot((snap) => {
       S.posts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       S.loaded = true;
       if (!snap.metadata.fromCache) { clearTimeout(timer); S.stale = false; }
       render();
-    }, () => { clearTimeout(timer); S.loaded = true; S.stale = true; render(); });
+    }, fail);
+    db.collection("ledger").limit(1000).onSnapshot((snap) => { S.ledger = snap.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, () => {});
+    db.collection("campaigns").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => { S.camps = snap.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, () => {});
+    db.collection("reports").limit(60).onSnapshot((snap) => { const r = {}; for (const d of snap.docs) r[d.id] = d.data(); S.reports = r; render(); }, () => {});
     db.doc("settings/tone").onSnapshot((snap) => { S.tone = snap.exists ? snap.data() : null; }, () => {});
+    db.doc("settings/profile").onSnapshot((snap) => { S.profile = snap.exists ? snap.data() : null; if (S.view === "profile") render(); }, () => {});
     render();
   })();
 })();
