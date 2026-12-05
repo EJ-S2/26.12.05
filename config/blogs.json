@@ -1,0 +1,16 @@
+{
+  "naver": {
+    "blogId": "",
+    "note": "blog.naver.com/<blogId> 의 <blogId> 부분"
+  },
+  "tistory": {
+    "name": "",
+    "note": "<name>.tistory.com 의 <name> 부분"
+  },
+  "profile": {
+    "region": "",
+    "campaignInterests": ["맛집", "카페", "여행", "뷰티", "생활용품", "육아"],
+    "postsPerWeek": 2,
+    "note": "region: 체험단 방문 가능한 지역 (예: 서울 강서·마포, 경기 고양)"
+  }
+}
