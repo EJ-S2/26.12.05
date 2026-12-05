@@ -1,0 +1,579 @@
+<title>블로그 작업실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, phone first; sticky top bar + bottom tab bar; cards only for posts */
+:root {
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --fg: #1d2421;
+  --muted: #5f6b66;
+  --line: #dde2dc;
+  --accent: #1f6f63;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2efe9;
+  --warn: #a15c07;
+  --warn-soft: #fbefdc;
+  --bad: #b3261e;
+  --ok: #2e7d32;
+  --ok-soft: #e3f1e4;
+  --font-display: "Gowun Batang", "Noto Serif KR", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --surface: #1b211e; --fg: #e6ebe8; --muted: #9aa8a1; --line: #2c3531;
+  --accent: #5cc2ad; --accent-ink: #0d1a16; --accent-soft: #1d3530;
+  --warn: #e9b062; --warn-soft: #3a2d18; --bad: #f08a80; --ok: #7fcf86; --ok-soft: #1c3220;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1b211e; --fg: #e6ebe8; --muted: #9aa8a1; --line: #2c3531;
+  --accent: #5cc2ad; --accent-ink: #0d1a16; --accent-soft: #1d3530;
+  --warn: #e9b062; --warn-soft: #3a2d18; --bad: #f08a80; --ok: #7fcf86; --ok-soft: #1c3220;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; padding-block: 12px 24px; }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--font-display); font-size: 18px; margin: 0; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 13px; }
+.status-line { font-size: 12px; color: var(--muted); }
+.note { font-size: 13px; padding: 10px 12px; border-radius: var(--r); background: var(--warn-soft); color: var(--fg); }
+.note.ok { background: var(--ok-soft); }
+.err { color: var(--bad); font-size: 13px; }
+
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+nav.tabs button { background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 13px; color: var(--muted); border-radius: 8px; cursor: pointer; }
+nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+.list { display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 6px; text-align: left; font: inherit; color: inherit; width: 100%; cursor: pointer; min-width: 0; }
+.card:hover { border-color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.pill.s-idea { background: var(--line); color: var(--fg); }
+.pill.s-ready { background: var(--warn-soft); color: var(--warn); }
+.pill.s-published { background: var(--ok-soft); color: var(--ok); }
+.pill.s-dropped { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.blog { font-weight: 600; }
+.blog.naver { color: var(--ok); }
+.blog.tistory { color: var(--warn); }
+
+section.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; min-width: 0; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+input[type=text], input[type=number], select, textarea { font: inherit; font-size: 15px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; }
+textarea { min-height: 88px; resize: vertical; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > * { min-width: 0; }
+.grow { flex: 1 1 160px; }
+button.btn { font: inherit; font-size: 14px; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.btn.danger { color: var(--bad); }
+button.btn:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.idea { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+.idea:first-child { border-top: 0; padding-top: 0; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.photos figure { margin: 0; position: relative; }
+.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; background: var(--line); }
+.photos figcaption { position: absolute; left: 4px; top: 4px; font-size: 11px; background: var(--fg); color: var(--bg); border-radius: 4px; padding: 0 5px; }
+
+.draft { display: grid; gap: 8px; min-width: 0; }
+.draft .titles { display: grid; gap: 4px; }
+.draft .titles div { font-family: var(--font-display); font-size: 17px; }
+.draft .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.75; border-left: 3px solid var(--line); padding-left: 12px; }
+.draft .body .h { display: block; font-weight: 600; font-size: 16px; margin-top: 8px; }
+.draft .body .ph { display: inline-block; font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 6px; }
+.draft .body .need { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 3px; }
+.tags { font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
+.checks { font-size: 13px; margin: 0; padding-left: 18px; }
+.history { font-size: 12px; color: var(--muted); margin: 0; padding-left: 18px; }
+.back { background: none; border: 0; color: var(--accent); font: inherit; padding: 0; cursor: pointer; justify-self: start; }
+.empty { text-align: center; color: var(--muted); padding: 28px 8px; display: grid; gap: 8px; justify-items: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>블로그 작업실</h1>
+    <span class="status-line" id="conn">불러오는 중…</span>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="tabs" aria-label="화면">
+  <button type="button" data-view="list" id="tab-list">내 글</button>
+  <button type="button" data-view="ideas" id="tab-ideas">글감 받기</button>
+  <button type="button" data-view="new" id="tab-new">후기 올리기</button>
+</nav>
+
+<script>
+(() => {
+  const STATUS = {
+    idea: "글감", queued: "쓰기 대기", draft: "초안", ready: "PC 대기",
+    pasted: "붙여넣음", published: "발행", dropped: "버림"
+  };
+  const ACTIVE = ["queued", "draft", "ready", "pasted"];
+  const FILTERS = [
+    ["active", "진행 중"], ["idea", "글감"], ["draft", "초안"], ["ready", "PC 대기"], ["published", "발행"], ["all", "전체"]
+  ];
+  const BLOG = { naver: "네이버", tistory: "티스토리" };
+  const KIND = { info: "정보글", review: "체험단", own: "내돈내산", daily: "일상" };
+
+  const S = { posts: [], tone: null, view: "list", filter: "active", openId: null, loaded: false, stale: false,
+              ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false };
+  let db = null, sample = null, assets = null, imgLimits = null;
+  const localFiles = new Map();   // postId -> File[] picked this visit
+  const writeChains = new Map();
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  const today = () => new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+  const fmt = (iso) => { try { return new Date(iso).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); } catch { return ""; } };
+  const now = () => new Date().toISOString();
+
+  // ---------- data ----------
+  function write(id, fn) {
+    const prev = writeChains.get(id) || Promise.resolve();
+    const next = prev.catch(() => {}).then(fn);
+    writeChains.set(id, next);
+    return next;
+  }
+  const postRef = (id) => db.collection("posts").doc(id);
+  function patch(id, data) { return write(id, () => postRef(id).update({ ...data, updatedAt: now() })); }
+  const byId = (id) => S.posts.find((p) => p.id === id);
+
+  // ---------- Claude ----------
+  const SAMPLE_ERR = {
+    not_granted: "이 페이지가 Claude를 쓰도록 허용되지 않았어요. 페이지 권한에서 허용해 주세요.",
+    sampling_disabled: "이 계정에서는 Claude를 쓸 수 없어요.",
+    rate_limited: "사용량 한도에 걸렸어요. 잠시 뒤에 다시 눌러 주세요.",
+    session_expired: "로그인이 만료됐어요. 다시 로그인해 주세요.",
+    image_rejected: "사진 형식이나 크기를 받을 수 없어요. 다른 사진으로 바꿔 주세요.",
+    images_unavailable: "이 화면에서는 사진을 Claude에게 보낼 수 없어요. 메모만으로 썼어요.",
+    refused: "Claude가 이 요청을 거절했어요. 표현을 바꿔서 다시 요청해 주세요.",
+    invalid_json: "답을 읽지 못했어요. 한 번 더 눌러 주세요.",
+    prompt_too_large: "보낼 내용이 너무 길어요. 메모를 줄여 주세요."
+  };
+  const errText = (e) => SAMPLE_ERR[e && e.code] || "연결이 잠깐 끊겼어요. 다시 눌러 주세요.";
+
+  const RULES = `[반드시 지킬 규칙]
+- 사용자의 실제 경험을 지어내지 않는다. 메모·사진에 없는 맛, 가격, 느낌은 [메모 필요: 무엇]으로 남긴다.
+- 세금·회계·재테크 수치(세율, 한도, 기한)는 확실한 것만 쓰고 기준 연도를 적는다. 조금이라도 불확실하면 [확인 필요: 무엇]으로 표시한다.
+- 실무 경험을 넣을 자리는 [경험 한 줄: 어떤 경험]으로 1~2곳 남긴다(정보글).
+- 체험단(무상 제공) 글은 본문 맨 첫 줄에 "본 게시물은 ○○로부터 ○○을 무상으로 제공받아 작성한 후기입니다."를 넣는다.
+- 회사명·실명·연락처는 쓰지 않는다.`;
+  const FORMAT = `[출력 형식] 아래 네 구역을 이 표시 그대로, 이 순서로 쓴다. 다른 말은 붙이지 않는다.
+===제목===
+(제목 후보 3개, 한 줄에 하나)
+===본문===
+(본문. 소제목 줄은 "## "로 시작. 사진 자리는 [사진 N: 무엇] 한 줄로.)
+===태그===
+(#태그 를 한 줄에 공백으로)
+===확인할 것===
+(발행 전에 사용자가 채우거나 확인할 것, 한 줄에 하나. 없으면 "없음")`;
+
+  function toneFor(blog) {
+    const t = S.tone && S.tone[blog];
+    return t ? String(t).slice(0, 6000) : (blog === "naver"
+      ? "차분한 반말 평서체(~했다/~이다). 한 줄에 한 문장. 번호 목록, ▶ 정보 블록, 아쉬운 점과 5점 만점 만족도로 정리."
+      : "차분한 반말 평서체(~이다/~한다). 개인적 계기로 시작해 요약, 소제목, 표·정보 블록, 결론으로 정리.");
+  }
+  function describePost(p) {
+    const lines = [`블로그: ${BLOG[p.blog] || p.blog}`, `종류: ${KIND[p.kind] || "정보글"}`, `제목/글감: ${p.title}`];
+    if (p.keyword) lines.push(`핵심 검색어: ${p.keyword}`);
+    if (p.place) lines.push(`업체·제품: ${p.place}`);
+    if (p.provider) lines.push(`제공처: ${p.provider}`);
+    if (p.required) lines.push(`체험단 필수 조건(모두 반영): ${p.required}`);
+    if (p.memo) lines.push(`사용자 메모:\n${p.memo}`);
+    return lines.join("\n");
+  }
+  function draftToText(d) {
+    return `===제목===\n${(d.titles || []).join("\n")}\n===본문===\n${d.body || ""}\n===태그===\n${(d.tags || []).join(" ")}\n===확인할 것===\n${(d.checks || []).join("\n") || "없음"}`;
+  }
+  function parseDraft(raw) {
+    const sec = (name) => {
+      const m = raw.split(new RegExp(`^===${name}===\\s*$`, "m"));
+      if (m.length < 2) return "";
+      return m[1].split(/^===[^=\n]+===\s*$/m)[0].trim();
+    };
+    let body = sec("본문");
+    if (!body && !/===본문===/.test(raw)) body = raw.trim();
+    const titles = sec("제목").split("\n").map((s) => s.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean).slice(0, 3);
+    const tags = (sec("태그").match(/#[^\s#]+/g) || []).slice(0, 15);
+    const checks = sec("확인할 것").split("\n").map((s) => s.replace(/^[-*•\s]+/, "").trim()).filter((s) => s && s !== "없음");
+    return { titles, body, tags, checks };
+  }
+
+  async function imagesFor(p) {
+    if (!imgLimits || !p.photos || !p.photos.length) return [];
+    const max = imgLimits.maxCount || 0;
+    const local = localFiles.get(p.id);
+    if (local && local.length) return local.slice(0, max);
+    const out = [];
+    for (const id of p.photos.slice(0, max)) {
+      try { const r = await fetch("/_blob/" + id); if (r.ok) out.push(await r.blob()); } catch {}
+    }
+    return out;
+  }
+
+  async function runDraft(p, request) {
+    if (!sample) return;
+    S.busy[p.id] = request ? "수정하는 중…" : "초안 쓰는 중…";
+    S.msg[p.id] = "";
+    render();
+    const live = { text: "" };
+    const header = `너는 이 사용자의 블로그 원고를 대신 쓰는 작가다. 오늘은 ${today()}.\n\n[이 블로그의 말투 가이드]\n${toneFor(p.blog)}\n\n${RULES}\n\n`;
+    let prompt;
+    if (request && p.draft) {
+      prompt = header + `[글 정보]\n${describePost(p)}\n\n[현재 원고]\n${draftToText(p.draft)}\n\n[사용자의 수정 요청]\n${request}\n\n요청을 반영해 원고 전체를 다시 쓴다. 요청과 상관없는 부분은 그대로 둔다.\n\n${FORMAT}`;
+    } else {
+      const guide = p.blog === "tistory"
+        ? "티스토리 정보글: 본문 2,000~3,500자, 소제목 4~6개. 도입(왜 읽어야 하는지) → 핵심 요약 → 본문 → 자주 묻는 질문 2~3개 → 정리. 제목과 첫 문단에 핵심 검색어를 자연스럽게 넣는다."
+        : "네이버 후기: 1,500자 이상. 사진 사이에 2~4줄씩. 계기 → 정보 블록(▶ 위치/가격 등) → 좋았던 점 → 아쉬웠던 점 → 만족도(5점 만점) → 마무리.";
+      prompt = header + `[글 정보]\n${describePost(p)}\n\n[쓰는 법]\n${guide}\n`;
+      const imgs = await imagesFor(p);
+      if (imgs.length) prompt += `\n첨부한 사진 ${imgs.length}장은 사용자가 올린 순서대로 1번부터다. 사진에 보이는 것만 묘사하고, 사진 자리는 [사진 N: 무엇]으로 쓴다.\n`;
+      else if (p.photos && p.photos.length) prompt += `\n사진 ${p.photos.length}장이 있지만 이번에는 볼 수 없다. 사진 자리만 [사진 N: ?]로 남긴다.\n`;
+      prompt += `\n${FORMAT}`;
+      live.images = imgs;
+    }
+    try {
+      const opts = { cache: false, onText: ({ text }) => { live.text = text; const el = document.getElementById("live-" + p.id); if (el) el.textContent = text; } };
+      if (live.images && live.images.length) opts.images = live.images;
+      const { text, truncated } = await sample(prompt, opts);
+      const d = parseDraft(text);
+      if (!d.body) throw { code: "empty" };
+      const hist = (p.history || []).slice(-9);
+      hist.push({ at: now(), req: request || "첫 초안" });
+      await patch(p.id, { draft: d, status: "draft", history: hist });
+      S.msg[p.id] = truncated ? "답이 길어서 중간에 끊겼어요. 짧게 다시 요청해 보세요." : "";
+    } catch (e) {
+      if (e && e.code === "images_unavailable") { imgLimits = null; S.busy[p.id] = ""; return runDraft(p, request); }
+      S.msg[p.id] = e && e.code === "empty" ? "원고 형식을 읽지 못했어요. 다시 눌러 주세요." : errText(e);
+    } finally {
+      S.busy[p.id] = "";
+      render();
+    }
+  }
+
+  async function suggestIdeas(blog, count, theme) {
+    if (!sample) return;
+    S.ideasBusy = true; S.ideaErr = ""; render();
+    const existing = S.posts.filter((p) => p.status !== "dropped").map((p) => p.title).slice(0, 80).join("\n");
+    const blogDesc = blog === "tistory"
+      ? "티스토리 정보 블로그. 구글 애드센스 승인 준비 중. 주제: 직장인 실무, 재테크, 회계·세금(연말정산, 종합소득세, 부업 소득 신고, 4대보험 등), 자기계발. 글쓴이는 재무·회계 일을 하는 20대 직장인. 검색 의도가 분명한 제목(~하는 법, ~ 총정리, ~ 차이, ~ 계산 방법). 오늘부터 1~2개월 안에 검색이 늘 시기성 주제를 섞는다. 승인 전이므로 한 분야에 모아 전문성을 보인다. 정치·성인·도박·의료 단정 주제는 뺀다."
+      : "네이버 블로그(체험단 준비). 주제: 맛집·카페·여행, 뷰티·생활용품·육아, 일상·자기계발 기록, 영어공부·독서·가계부. 사용자가 직접 경험해야 쓸 수 있는 글감만. 블로그 지수를 쌓을 꾸준한 후기 위주.";
+    const prompt = `너는 한국 블로그 글감 기획자다. 오늘은 ${today()}.\n\n[블로그]\n${blogDesc}\n\n[이미 있는 글감 — 겹치지 말 것]\n${existing || "없음"}\n${theme ? `\n[이번 요청]\n${theme}\n` : ""}\n글감 ${count}개를 JSON 배열로만 답한다. 형식: [{"title":"블로그 제목안","keyword":"핵심 검색어","reason":"추천 이유 한 문장","prep":"준비할 것(사진·방문·자료), 없으면 빈 문자열"}]`;
+    try {
+      const arr = await sample.json(prompt, { cache: false });
+      if (!Array.isArray(arr)) throw { code: "invalid_json" };
+      const col = db.collection("posts");
+      for (const it of arr.slice(0, 15)) {
+        if (!it || !it.title) continue;
+        const ref = col.doc();
+        await ref.set({ blog, kind: blog === "tistory" ? "info" : "daily", title: String(it.title).slice(0, 120),
+          keyword: String(it.keyword || "").slice(0, 60), reason: String(it.reason || "").slice(0, 200), prep: String(it.prep || "").slice(0, 200),
+          status: "idea", createdAt: now(), updatedAt: now(), source: "phone" });
+      }
+    } catch (e) {
+      S.ideaErr = errText(e);
+    } finally {
+      S.ideasBusy = false; render();
+    }
+  }
+
+  // ---------- views ----------
+  function pill(status) { return h("span", { class: "pill s-" + status }, STATUS[status] || status); }
+  function blogTag(blog) { return h("span", { class: "blog " + blog }, BLOG[blog] || blog); }
+
+  function emptyState(text, actionLabel, view) {
+    return h("div", { class: "empty" }, h("div", {}, text),
+      actionLabel ? h("button", { type: "button", class: "btn primary", onclick: () => go(view) }, actionLabel) : null);
+  }
+
+  function viewList() {
+    const filt = S.filter;
+    const posts = S.posts.filter((p) => filt === "all" ? true : filt === "active" ? ACTIVE.includes(p.status) : p.status === filt);
+    const counts = {};
+    for (const p of S.posts) counts[p.status] = (counts[p.status] || 0) + 1;
+    const ready = counts.ready || 0;
+    return h("div", { class: "wrap", style: "padding:0" },
+      h("div", { class: "row" },
+        h("span", { class: "sub grow" }, `쓰기 대기 ${counts.queued || 0} · 초안 ${counts.draft || 0} · PC 대기 ${ready} · 발행 ${counts.published || 0}`)),
+      h("div", { class: "chips", role: "group", "aria-label": "상태로 거르기" },
+        FILTERS.map(([k, label]) => h("button", { type: "button", class: "chip", "aria-pressed": String(filt === k), onclick: () => { S.filter = k; render(); } }, label))),
+      !S.loaded ? h("div", { class: "empty" }, "글 목록을 불러오는 중이에요.")
+      : posts.length ? h("div", { class: "list" }, posts.map(card))
+      : filt === "active" ? emptyState("진행 중인 글이 없어요. 글감을 받아서 '쓰기 대기'로 옮기거나, 후기를 올려 보세요.", "글감 받기", "ideas")
+      : h("div", { class: "empty" }, "이 상태의 글이 없어요."));
+  }
+
+  function card(p) {
+    return h("button", { type: "button", class: "card", onclick: () => { S.openId = p.id; S.view = "post"; render(); window.scrollTo(0, 0); } },
+      h("div", { class: "meta" }, blogTag(p.blog), pill(p.status), h("span", {}, KIND[p.kind] || ""), h("span", {}, fmt(p.updatedAt))),
+      h("h3", {}, p.title || "(제목 없음)"),
+      p.keyword ? h("div", { class: "sub" }, "검색어 · " + p.keyword) : null);
+  }
+
+  function viewIdeas() {
+    const ideas = S.posts.filter((p) => p.status === "idea");
+    const form = h("section", { class: "panel" },
+      h("h2", {}, "글감 추천 받기"),
+      h("div", { class: "row" },
+        h("label", { class: "grow" }, "블로그",
+          h("select", { id: "idea-blog" }, h("option", { value: "tistory" }, "티스토리 (정보글)"), h("option", { value: "naver" }, "네이버 (후기·일상)"))),
+        h("label", { style: "flex:0 0 96px" }, "개수", h("input", { type: "number", id: "idea-count", min: "1", max: "15", value: "5" }))),
+      h("label", {}, "원하는 주제 (비워도 돼요)", h("input", { type: "text", id: "idea-theme", placeholder: "예: 연말정산 준비, 사회초년생 적금" })),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn primary", id: "idea-go", disabled: !sample || S.ideasBusy || !db, onclick: () => {
+          const blog = $("#idea-blog").value;
+          const n = Math.max(1, Math.min(15, parseInt($("#idea-count").value, 10) || 5));
+          suggestIdeas(blog, n, $("#idea-theme").value.trim());
+        } }, S.ideasBusy ? "Claude가 고르는 중…" : "추천 받기"),
+        !sample ? h("span", { class: "sub" }, "이 화면에서는 Claude를 부를 수 없어요.") : null),
+      S.ideaErr ? h("div", { class: "err" }, S.ideaErr) : null);
+
+    const add = h("section", { class: "panel" },
+      h("h3", {}, "글감 직접 적기"),
+      h("div", { class: "row" },
+        h("select", { id: "add-blog", style: "flex:0 0 120px" }, h("option", { value: "tistory" }, "티스토리"), h("option", { value: "naver" }, "네이버")),
+        h("input", { type: "text", id: "add-title", class: "grow", placeholder: "예: 퇴사할 때 퇴직금 계산하는 법" }),
+        h("button", { type: "button", class: "btn", disabled: !db, onclick: async () => {
+          const t = $("#add-title").value.trim(); if (!t) return;
+          const blog = $("#add-blog").value;
+          await db.collection("posts").doc().set({ blog, kind: blog === "tistory" ? "info" : "daily", title: t.slice(0, 120), keyword: "", status: "queued", createdAt: now(), updatedAt: now(), source: "phone" });
+          $("#add-title").value = "";
+        } }, "쓰기 대기로")));
+
+    const list = h("section", { class: "panel" },
+      h("h2", {}, `받은 글감 ${ideas.length}개`),
+      ideas.length ? h("div", { class: "list" }, ideas.map((p) => h("div", { class: "idea" },
+        h("div", { class: "meta" }, blogTag(p.blog), p.keyword ? h("span", {}, "검색어 · " + p.keyword) : null),
+        h("h3", {}, p.title),
+        p.reason ? h("div", { class: "sub" }, p.reason) : null,
+        p.prep ? h("div", { class: "sub" }, "준비 · " + p.prep) : null,
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"),
+          h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "dropped" }) }, "버리기")))))
+      : h("div", { class: "sub" }, "아직 받은 글감이 없어요. 위에서 추천을 받아 보세요."));
+    return h("div", { class: "wrap", style: "padding:0" }, form, list, add);
+  }
+
+  function viewNew() {
+    const canPhoto = !!assets;
+    return h("section", { class: "panel" },
+      h("h2", {}, "후기 올리기"),
+      h("div", { class: "sub" }, "사진과 메모를 올리면 네이버 말투로 후기 초안을 써요."),
+      h("div", { class: "row" },
+        h("label", { class: "grow" }, "종류",
+          h("select", { id: "new-kind" }, h("option", { value: "review" }, "체험단 (무상 제공)"), h("option", { value: "own" }, "내돈내산"), h("option", { value: "daily" }, "일상 기록"))),
+        h("label", { class: "grow" }, "블로그",
+          h("select", { id: "new-blog" }, h("option", { value: "naver" }, "네이버"), h("option", { value: "tistory" }, "티스토리")))),
+      h("label", {}, "업체·제품 이름", h("input", { type: "text", id: "new-place", placeholder: "예: 망원동 ○○카페, ○○ 선크림" })),
+      h("label", {}, "글감 / 제목 생각 (비우면 Claude가 정해요)", h("input", { type: "text", id: "new-title" })),
+      h("label", {}, "제공처 (체험단일 때)", h("input", { type: "text", id: "new-provider", placeholder: "예: 레뷰, 업체 직접" })),
+      h("label", {}, "체험단 필수 조건 (키워드·지도·글자 수 등)", h("textarea", { id: "new-required", rows: "2" })),
+      h("label", {}, "메모 (맛·가격·느낌·아쉬운 점을 자유롭게)", h("textarea", { id: "new-memo", rows: "5", placeholder: "예: 라떼 6,500원. 산미 있음. 창가 자리 좋음. 주차 어려움." })),
+      canPhoto
+        ? h("label", {}, "사진 (올린 순서가 사진 번호가 돼요)", h("input", { type: "file", id: "new-photos", accept: "image/jpeg,image/png,image/webp,image/gif", multiple: true }))
+        : h("div", { class: "note" }, "사진 올리기는 이 작업실의 주인 계정으로 열었을 때만 돼요. 메모만으로도 초안을 쓸 수 있어요."),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn primary", disabled: !db || S.newBusy, onclick: createReview }, S.newBusy ? "올리는 중…" : "올리고 초안 쓰기")),
+      S.newErr ? h("div", { class: "err" }, S.newErr) : null);
+  }
+
+  async function createReview() {
+    const v = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
+    const place = v("new-place"), memo = v("new-memo");
+    if (!place && !memo) { S.newErr = "업체·제품 이름이나 메모 중 하나는 적어 주세요."; render(); return; }
+    const picked = $("#new-photos") ? Array.from($("#new-photos").files || []) : [];
+    S.newBusy = true; S.newErr = ""; render();
+    try {
+      const ids = [];
+      for (const f of picked.slice(0, 30)) {
+        const r = await assets.upload(f);
+        ids.push(r.id);
+      }
+      const ref = db.collection("posts").doc();
+      const kind = v("new-kind") || "review";
+      await ref.set({ blog: v("new-blog") || "naver", kind, place, title: v("new-title") || (place ? `${place} ${KIND[kind]} 후기` : `${KIND[kind]} 기록`),
+        provider: v("new-provider"), required: v("new-required"), memo, photos: ids,
+        status: "queued", createdAt: now(), updatedAt: now(), source: "phone" });
+      if (picked.length) localFiles.set(ref.id, picked);
+      S.newBusy = false; S.openId = ref.id; S.view = "post"; render();
+      const p = byId(ref.id) || { id: ref.id, blog: v("new-blog") || "naver", kind, place, title: v("new-title") || place, provider: v("new-provider"), required: v("new-required"), memo, photos: ids };
+      runDraft(p);
+    } catch (e) {
+      S.newBusy = false;
+      S.newErr = e && e.code === "too_large" ? "사진 한 장이 20MB를 넘어요. 작은 사진으로 바꿔 주세요."
+        : e && e.code === "quota_or_state" ? "사진 저장 공간이 찼어요. PC에서 오래된 사진을 정리해 주세요."
+        : "올리지 못했어요. 연결을 확인하고 다시 눌러 주세요.";
+      render();
+    }
+  }
+
+  function renderBody(text) {
+    const box = h("div", { class: "body" });
+    for (const line of String(text).split("\n")) {
+      if (/^##\s+/.test(line)) { box.append(h("span", { class: "h" }, line.replace(/^##\s+/, "")), "\n"); continue; }
+      const parts = line.split(/(\[(?:사진|메모 필요|확인 필요|경험 한 줄)[^\]]*\])/);
+      for (const part of parts) {
+        if (/^\[사진/.test(part)) box.append(h("span", { class: "ph" }, part));
+        else if (/^\[(메모 필요|확인 필요|경험 한 줄)/.test(part)) box.append(h("mark", { class: "need" }, part));
+        else if (part) box.append(part);
+      }
+      box.append("\n");
+    }
+    return box;
+  }
+
+  function plainCopy(p) {
+    const d = p.draft || {};
+    return `${(d.titles || [])[0] || p.title}\n\n${d.body || ""}\n\n${(d.tags || []).join(" ")}`;
+  }
+
+  function viewPost() {
+    const p = byId(S.openId);
+    if (!p) return h("div", { class: "wrap", style: "padding:0" }, h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"), h("div", { class: "empty" }, "이 글을 찾을 수 없어요."));
+    const busy = S.busy[p.id];
+    const d = p.draft;
+    const editing = S.editing[p.id];
+    const top = h("section", { class: "panel" },
+      h("div", { class: "meta" }, blogTag(p.blog), pill(p.status), h("span", {}, KIND[p.kind] || ""), h("span", {}, "고친 날 " + fmt(p.updatedAt))),
+      h("h2", {}, p.title),
+      p.keyword ? h("div", { class: "sub" }, "검색어 · " + p.keyword) : null,
+      p.place ? h("div", { class: "sub" }, "업체·제품 · " + p.place) : null,
+      p.required ? h("div", { class: "sub" }, "필수 조건 · " + p.required) : null,
+      p.photos && p.photos.length ? h("div", { class: "photos" }, p.photos.map((id, i) =>
+        h("figure", {}, h("img", { src: "/_blob/" + id, alt: `사진 ${i + 1}`, loading: "lazy" }), h("figcaption", {}, String(i + 1))))) : null,
+      h("label", {}, "메모", h("textarea", { id: "memo-" + p.id, rows: "3" }, p.memo || "")),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { memo: $("#memo-" + p.id).value }) }, "메모 저장"),
+        h("button", { type: "button", class: "btn primary", disabled: !!busy || !sample, onclick: () => runDraft({ ...p, memo: $("#memo-" + p.id).value }) }, d ? "처음부터 다시 쓰기" : "초안 쓰기")));
+
+    const parts = [h("button", { type: "button", class: "back", onclick: () => go("list") }, "← 내 글"), top];
+
+    if (busy) {
+      parts.push(h("section", { class: "panel" }, h("div", { class: "sub" }, busy + " (보통 30초~1분 걸려요)"),
+        h("div", { class: "draft" }, h("div", { class: "body", id: "live-" + p.id }, "생각하는 중…"))));
+    } else if (d) {
+      const draftBox = editing
+        ? h("div", { class: "draft" },
+            h("textarea", { id: "raw-" + p.id, rows: "18" }, draftToText(d)),
+            h("div", { class: "row" },
+              h("button", { type: "button", class: "btn primary", onclick: async () => {
+                const nd = parseDraft($("#raw-" + p.id).value);
+                if (!nd.body) { S.msg[p.id] = "===본문=== 표시는 지우지 말아 주세요."; render(); return; }
+                const hist = (p.history || []).slice(-9); hist.push({ at: now(), req: "직접 수정" });
+                await patch(p.id, { draft: nd, history: hist });
+                S.editing[p.id] = false; render();
+              } }, "저장"),
+              h("button", { type: "button", class: "btn", onclick: () => { S.editing[p.id] = false; render(); } }, "취소")))
+        : h("div", { class: "draft" },
+            d.titles && d.titles.length ? h("div", { class: "titles" }, d.titles.map((t) => h("div", {}, t))) : null,
+            renderBody(d.body || ""),
+            d.tags && d.tags.length ? h("div", { class: "tags" }, d.tags.join(" ")) : null);
+      parts.push(h("section", { class: "panel" },
+        h("div", { class: "row" }, h("h2", { class: "grow" }, "초안"),
+          !editing ? h("button", { type: "button", class: "btn", onclick: () => { S.editing[p.id] = true; render(); } }, "직접 고치기") : null,
+          !editing ? h("button", { type: "button", class: "btn", onclick: async (ev) => {
+            const btn = ev.currentTarget;
+            try { await navigator.clipboard.writeText(plainCopy(p)); btn.textContent = "복사했어요"; }
+            catch { btn.textContent = "복사 안 됨"; }
+            setTimeout(() => { btn.textContent = "복사"; }, 1600);
+          } }, "복사") : null),
+        draftBox,
+        d.checks && d.checks.length ? h("div", {}, h("div", { class: "sub" }, "발행 전에 채우거나 확인할 것"), h("ul", { class: "checks" }, d.checks.map((c) => h("li", {}, c)))) : null));
+
+      parts.push(h("section", { class: "panel" },
+        h("h3", {}, "수정 요청"),
+        h("textarea", { id: "req-" + p.id, rows: "3", placeholder: "예: 도입부를 3줄로 줄여줘 / [경험 한 줄]에 '월말 결산 때 이 표를 썼다' 넣어줘" }),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", disabled: !sample, onclick: () => {
+            const r = $("#req-" + p.id).value.trim(); if (!r) return; runDraft(p, r);
+          } }, "Claude에게 고쳐 달라고 하기")),
+        p.history && p.history.length ? h("ol", { class: "history" }, p.history.map((x) => h("li", {}, `${fmt(x.at)} · ${x.req}`))) : null));
+    }
+
+    if (S.msg[p.id]) parts.push(h("div", { class: "note" }, S.msg[p.id]));
+
+    const flow = h("section", { class: "panel" }, h("h3", {}, "다음 단계"));
+    const row = h("div", { class: "row" });
+    if (p.status === "idea") row.append(h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"));
+    if (p.status === "draft") row.append(h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "ready" }) }, "PC로 보내기"));
+    if (p.status === "ready") row.append(h("span", { class: "sub grow" }, "PC에서 /blog-sync 를 실행하면 블로그 글쓰기 창에 붙여넣어요."),
+      h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "draft" }) }, "다시 초안으로"));
+    if (p.status === "pasted") row.append(h("span", { class: "sub grow" }, "PC에서 임시저장까지 했어요. 확인하고 발행한 뒤 눌러 주세요."),
+      h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "published", publishedAt: now() }) }, "발행했어요"));
+    if (p.status === "dropped") row.append(h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "idea" }) }, "글감으로 되살리기"));
+    if (p.status !== "dropped" && p.status !== "published") {
+      if (S.confirmDrop === p.id) row.append(h("span", { class: "sub" }, "정말 버릴까요?"),
+        h("button", { type: "button", class: "btn danger", onclick: () => { S.confirmDrop = null; patch(p.id, { status: "dropped" }); } }, "버리기"),
+        h("button", { type: "button", class: "btn", onclick: () => { S.confirmDrop = null; render(); } }, "취소"));
+      else row.append(h("button", { type: "button", class: "btn danger", onclick: () => { S.confirmDrop = p.id; render(); } }, "버리기"));
+    }
+    flow.append(row);
+    parts.push(flow);
+    return h("div", { class: "wrap", style: "padding:0" }, parts);
+  }
+
+  // ---------- render ----------
+  function go(view) { S.view = view; S.openId = null; render(); window.scrollTo(0, 0); }
+  function render() {
+    const main = $("#main");
+    const keep = {};
+    for (const el of main.querySelectorAll("input[id], textarea[id], select[id]")) if (el.type !== "file") keep[el.id] = el.value;
+    const files = $("#new-photos") ? $("#new-photos") : null;
+    main.replaceChildren(S.view === "ideas" ? viewIdeas() : S.view === "new" ? viewNew() : S.view === "post" ? viewPost() : viewList());
+    for (const [id, val] of Object.entries(keep)) { const el = document.getElementById(id); if (el && el.value !== val) el.value = val; }
+    if (files && $("#new-photos")) $("#new-photos").replaceWith(files);
+    const tabView = S.view === "post" ? "list" : S.view;
+    for (const b of document.querySelectorAll("nav.tabs button")) b.setAttribute("aria-current", b.dataset.view === tabView ? "page" : "false");
+    $("#conn").textContent = !db ? (S.dbGone ? "저장소에 연결할 수 없어요" : "연결 중…") : S.stale ? "연결이 느려요 · 예전 내용일 수 있어요" : `글 ${S.posts.filter((p) => p.status !== "dropped").length}개`;
+  }
+  for (const b of document.querySelectorAll("nav.tabs button")) b.addEventListener("click", () => go(b.dataset.view));
+
+  render();
+
+  (async () => {
+    if (!window.claude || !window.claude.use) { S.dbGone = true; render(); return; }
+    const [dbNs, sampleNs, assetsNs] = await Promise.all([claude.use("db"), claude.use("sample"), claude.use("assets")]);
+    db = dbNs; sample = sampleNs; assets = assetsNs;
+    if (sample) { try { const lim = await sample.limits(); imgLimits = lim && lim.images ? lim.images : null; } catch { imgLimits = null; } }
+    if (!db) { S.dbGone = true; render(); return; }
+    const timer = setTimeout(() => { S.stale = true; render(); }, 10000);
+    db.collection("posts").orderBy("updatedAt", "desc").limit(500).onSnapshot((snap) => {
+      S.posts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      S.loaded = true;
+      if (!snap.metadata.fromCache) { clearTimeout(timer); S.stale = false; }
+      render();
+    }, () => { clearTimeout(timer); S.loaded = true; S.stale = true; render(); });
+    db.doc("settings/tone").onSnapshot((snap) => { S.tone = snap.exists ? snap.data() : null; }, () => {});
+    render();
+  })();
+})();
+</script>

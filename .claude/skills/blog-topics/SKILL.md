@@ -27,4 +27,4 @@ description: 네이버·티스토리 블로그 글감을 추천하고 ideas/back
 
 ## 출력
 1. 사용자에게 표로 보여 준다: 블로그 / 제목안 / 핵심 검색어 / 추천 이유 / 준비물
-2. 사용자가 고른 것(또는 "전부")을 `ideas/backlog.md` 표에 `대기` 상태로 추가한다. 번호는 이어서 매긴다.
+2. 사용자가 고른 것(또는 "전부")을 웹 앱 저장소 `posts`에 `ArtifactData` batch로 추가한다: `{blog, kind, title, keyword, reason, prep, status: "queued", createdAt, updatedAt, source: "pc"}` (URL과 구조는 CLAUDE.md). 핸드폰 웹 앱에서 바로 보인다.

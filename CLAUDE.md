@@ -9,7 +9,16 @@
 
 블로그 주소와 개인 설정은 `config/blogs.json`에 있다.
 
+## 핸드폰 웹 앱 (글 목록의 기준)
+
+- 블로그 작업실: https://claude.ai/artifact/QsZnrxJ9MYahgPjA4tUXCH (소스: `webapp/blog-studio.html`)
+- 핸드폰에서 글감 받기·후기 사진/메모 올리기·초안 수정 요청·PC로 보내기를 한다.
+- **글 목록과 상태는 웹 앱 저장소(`posts` 컬렉션)가 기준**이다. `ideas/backlog.md`는 예전 방식이라 새 글감은 저장소에 `status: "idea"`로 넣는다. 구조는 `.claude/skills/blog-sync/SKILL.md` 참고.
+- 웹 앱을 고치면 같은 파일을 다시 publish 해서 URL을 유지한다.
+
 ## 스킬 (슬래시 명령)
+
+- `/blog-sync` — 웹 앱에서 'PC 대기'로 보낸 글을 검수하고 크롬 글쓰기 창에 붙여넣어 임시저장한다
 
 - `/tone-analyze` — 예전 글을 모아 말투 가이드를 만든다
 - `/blog-topics` — 글감을 추천하고 `ideas/backlog.md`에 쌓는다

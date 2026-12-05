@@ -6,7 +6,8 @@ description: 블로그 글 초안을 쓰고 붙여넣기용 HTML까지 만들 �
 # 초안 작성
 
 ## 0. 준비
-- 글감: 인자로 받거나, 없으면 `ideas/backlog.md`에서 가장 위의 `대기` 글감을 고르고 상태를 `작성중`으로 바꾼다.
+- 글감: 인자로 받거나, 없으면 웹 앱 저장소 `posts`에서 `status: "queued"`인 가장 오래된 글을 고른다 (URL과 구조는 CLAUDE.md).
+- 다 쓰면 초안을 저장소의 그 글에 `draft: {titles, body, tags, checks}`, `status: "draft"`로 `update`(if_version)해서 핸드폰에서도 보이게 한다.
 - 말투: `style/tone-naver.md` 또는 `style/tone-tistory.md`를 읽는다. 없으면 사용자에게 알리고 `/tone-analyze`를 권하되, 일단 기본 말투(네이버: 친근한 ~했어요, 티스토리: 정돈된 ~입니다)로 쓴다.
 - 폴더: `posts/YYYY-MM-DD-<영문-slug>/` 를 만든다.
 
