@@ -12,7 +12,9 @@
 ## 핸드폰 웹 앱 (글 목록의 기준)
 
 - 블로그 작업실: https://claude.ai/artifact/QsZnrxJ9MYahgPjA4tUXCH (소스: `webapp/blog-studio.html`)
-- 핸드폰에서 글감 받기·후기 사진/메모 올리기·초안 수정 요청·PC로 보내기를 한다.
+- 핸드폰에서 글감 받기·후기 사진/메모 올리기·초안 수정 요청·법령 수치 확인(Korean-Law 커넥터)·**폰으로 발행**(조각 복사 → 블로그 앱 붙여넣기)까지 한다. PC 없이 전 과정이 된다.
+- PC 경로(`/blog-sync`)는 선택이다: 'PC 대기'로 보낸 글만 PC에서 붙여넣는다.
+- 웹 앱이 쓰는 저장소 필드: `check: {at, findings[{quote, verdict, replace, source}]}`, `publishedFrom: "phone"|"pc"`.
 - **글 목록과 상태는 웹 앱 저장소(`posts` 컬렉션)가 기준**이다. `ideas/backlog.md`는 예전 방식이라 새 글감은 저장소에 `status: "idea"`로 넣는다. 구조는 `.claude/skills/blog-sync/SKILL.md` 참고.
 - 웹 앱을 고치면 같은 파일을 다시 publish 해서 URL을 유지한다.
 

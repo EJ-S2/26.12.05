@@ -133,8 +133,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   const KIND = { info: "정보글", review: "체험단", own: "내돈내산", daily: "일상" };
 
   const S = { posts: [], tone: null, view: "list", filter: "active", openId: null, loaded: false, stale: false,
-              ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false };
-  let db = null, sample = null, assets = null, imgLimits = null;
+              ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false,
+              copied: {}, checking: {}, checkStep: {}, checkErr: {} };
+  let db = null, sample = null, assets = null, imgLimits = null, mcp = null, toolsOk = false;
+  const BLOG_HOME = { naver: "https://m.blog.naver.com/angel1678", tistory: "https://mystory5955.tistory.com/manage/newpost" };
   const localFiles = new Map();   // postId -> File[] picked this visit
   const writeChains = new Map();
 
@@ -439,7 +441,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   function renderBody(text) {
     const box = h("div", { class: "body" });
     for (const line of String(text).split("\n")) {
-      if (/^##\s+/.test(line)) { box.append(h("span", { class: "h" }, line.replace(/^##\s+/, "")), "\n"); continue; }
+      if (/^#{2,6}\s+/.test(line)) { box.append(h("span", { class: "h" }, line.replace(/^#{2,6}\s+/, "")), "\n"); continue; }
       const parts = line.split(/(\[(?:사진|메모 필요|확인 필요|경험 한 줄)[^\]]*\])/);
       for (const part of parts) {
         if (/^\[사진/.test(part)) box.append(h("span", { class: "ph" }, part));
@@ -454,6 +456,137 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   function plainCopy(p) {
     const d = p.draft || {};
     return `${(d.titles || [])[0] || p.title}\n\n${d.body || ""}\n\n${(d.tags || []).join(" ")}`;
+  }
+
+  // ---------- phone publishing ----------
+  function chunks(body) {
+    const out = []; let cur = [];
+    const flush = () => { const t = cur.join("\n").trim(); if (t) out.push({ type: "text", text: t }); cur = []; };
+    for (const line of String(body).split("\n")) {
+      const m = line.match(/^\s*\[사진\s*(\d+)[^\]]*\]\s*$/);
+      if (m) { flush(); out.push({ type: "photo", n: Number(m[1]), label: line.trim() }); }
+      else cur.push(line.replace(/^#{2,6}\s+/, ""));
+    }
+    flush();
+    return out;
+  }
+  function needCount(d) { return ((d.body || "").match(/\[(메모 필요|확인 필요|경험 한 줄)[^\]]*\]/g) || []).length; }
+  function copyButton(p, key, label, text) {
+    const done = S.copied[p.id] && S.copied[p.id][key];
+    return h("button", { type: "button", class: "btn" + (done ? "" : " primary"), onclick: async (ev) => {
+      const btn = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(text);
+        S.copied[p.id] = { ...(S.copied[p.id] || {}), [key]: true };
+        render();
+      } catch {
+        btn.textContent = "복사 안 됨 · 글을 길게 눌러 복사";
+      }
+    } }, done ? "✓ " + label : label);
+  }
+  function publishPanel(p) {
+    const d = p.draft;
+    const parts = chunks(d.body || "");
+    const needs = needCount(d);
+    const step = (n, title, ...kids) => h("div", { class: "idea" }, h("div", { class: "meta" }, h("span", { class: "pill s-idea" }, String(n)), h("h3", {}, title)), ...kids);
+    let photoIdx = 0;
+    return h("section", { class: "panel" },
+      h("h2", {}, "폰으로 올리기"),
+      needs ? h("div", { class: "note" }, `노란 표시 ${needs}곳이 남아 있어요. 수정 요청으로 채운 뒤 올리세요.`) : null,
+      step(1, "블로그 앱에서 새 글 열기",
+        h("div", { class: "sub" }, p.blog === "naver" ? "네이버 블로그 앱 → 글쓰기" : "티스토리 앱 → 글쓰기"),
+        h("a", { href: BLOG_HOME[p.blog], target: "_blank", rel: "noopener", class: "sub" }, (BLOG[p.blog] || "") + " 열기")),
+      step(2, "제목 붙여넣기",
+        h("div", { class: "row" }, (d.titles && d.titles.length ? d.titles : [p.title]).map((t, i) => copyButton(p, "t" + i, t, t)))),
+      step(3, "본문을 순서대로 붙여넣기",
+        h("div", { class: "sub" }, "글 조각을 복사해 붙여넣고, 사진 칸이 나오면 그 사진을 넣으세요."),
+        h("div", { class: "list" }, parts.map((c, i) => {
+          if (c.type === "photo") {
+            const id = p.photos && p.photos[c.n - 1];
+            photoIdx++;
+            return h("div", { class: "row" },
+              id ? h("img", { src: "/_blob/" + id, alt: `사진 ${c.n}`, style: "width:56px;height:56px;object-fit:cover;border-radius:6px" }) : null,
+              h("span", { class: "ph" }, c.label + " 넣기"));
+          }
+          const preview = c.text.split("\n").slice(0, 2).join(" / ");
+          return h("div", { class: "row" },
+            h("span", { class: "sub grow", style: "overflow-wrap:anywhere" }, preview.length > 70 ? preview.slice(0, 70) + "…" : preview),
+            copyButton(p, "c" + i, `조각 ${i + 1 - photoIdx} 복사`, c.text));
+        }))),
+      step(4, "태그 넣기",
+        d.tags && d.tags.length ? h("div", { class: "row" }, h("span", { class: "tags grow" }, d.tags.join(" ")),
+          copyButton(p, "tags", p.blog === "naver" ? "태그 복사" : "태그 복사 (# 없이)", p.blog === "naver" ? d.tags.join(" ") : d.tags.map((t) => t.replace(/^#/, "")).join(", "))) : h("div", { class: "sub" }, "태그 없음")),
+      step(5, "앱에서 발행하고 여기서 표시하기",
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "published", publishedAt: now(), publishedFrom: "phone" }) }, "발행했어요"))));
+  }
+
+  // ---------- law check ----------
+  async function lawCall(p, tool, input) {
+    S.checkStep[p.id] = tool === "search_law" ? `법령 찾는 중: ${input.query}` : `조문 읽는 중: ${input.lawName} ${input.jo}`;
+    render();
+    try {
+      const r = await mcp.callTool("Korean-Law", tool, input);
+      const t = typeof r.payload === "string" ? r.payload : JSON.stringify(r.payload != null ? r.payload : r.content);
+      return String(t).slice(0, 12000);
+    } catch (e) {
+      if (e && (e.code === "server_not_connected" || e.code === "needs_reauth" || e.code === "not_in_manifest")) {
+        S.checkErr[p.id] = e.code === "needs_reauth" ? "Korean-Law 연결이 만료됐어요. claude.ai 설정 → 커넥터에서 다시 연결해 주세요."
+          : e.code === "server_not_connected" ? "Korean-Law 커넥터가 연결돼 있지 않아요. claude.ai 설정 → 커넥터에서 추가해 주세요."
+          : "이 페이지에 Korean-Law 사용이 허용되지 않았어요. 페이지 권한에서 허용해 주세요.";
+      }
+      throw new Error("법령 조회 실패: " + (e && e.code));
+    }
+  }
+  async function runCheck(p) {
+    if (!sample || !mcp || !p.draft) return;
+    S.checking[p.id] = true; S.checkErr[p.id] = ""; S.checkStep[p.id] = "원고를 읽는 중…"; render();
+    const tools = [
+      { name: "search_law", description: "한국 법령을 이름 키워드로 검색해 법령 목록을 텍스트로 돌려준다. 정확한 법령명을 모를 때만 쓴다.",
+        inputSchema: { type: "object", properties: { query: { type: "string", description: "법령명 키워드, 예: 소득세법 시행령" } }, required: ["query"] },
+        execute: (i) => lawCall(p, "search_law", { query: String(i.query || ""), display: 5 }) },
+      { name: "get_law_text", description: "현행 법령의 특정 조문 본문을 텍스트로 돌려준다. lawName(예: 소득세법)과 jo(예: 제59조의4)를 넣는다.",
+        inputSchema: { type: "object", properties: { lawName: { type: "string" }, jo: { type: "string" } }, required: ["lawName", "jo"] },
+        execute: (i) => lawCall(p, "get_law_text", { lawName: String(i.lawName || ""), jo: String(i.jo || "") }) }
+    ];
+    const prompt = `오늘은 ${today()}. 아래 블로그 원고에서 세율·공제 한도·금액·신고 기한·요건처럼 법령으로 확인할 수 있는 수치와 설명을 골라, 도구로 현행 조문을 읽고 대조해라. 시행령에 있는 수치는 "○○법 시행령"으로 조회한다. 중요한 것부터 도구는 6번 이내로만 쓴다.
+
+[원고]
+${(p.draft.body || "").slice(0, 20000)}
+
+마지막 답은 JSON 하나만 쓴다:
+{"findings":[{"quote":"원고에 있는 문장 일부를 글자 그대로 20~80자","verdict":"맞음 또는 틀림 또는 확인 못함","replace":"틀림일 때 quote를 대신할 고친 문장, 아니면 빈 문자열","source":"근거 법령명과 조문"}]}
+확인할 수치가 없으면 {"findings":[]}.`;
+    try {
+      const res = await sample.json(prompt, { tools });
+      const findings = (res && Array.isArray(res.findings) ? res.findings : []).slice(0, 20).map((f) => ({
+        quote: String(f.quote || "").slice(0, 300), verdict: String(f.verdict || ""), replace: String(f.replace || "").slice(0, 600), source: String(f.source || "").slice(0, 120)
+      }));
+      await patch(p.id, { check: { at: now(), findings } });
+    } catch (e) {
+      if (!S.checkErr[p.id]) S.checkErr[p.id] = errText(e);
+    } finally {
+      S.checking[p.id] = false; S.checkStep[p.id] = ""; render();
+    }
+  }
+  function checkPanel(p) {
+    const c = p.check;
+    const wrong = c ? c.findings.filter((f) => f.verdict.includes("틀림") && f.replace && (p.draft.body || "").includes(f.quote)) : [];
+    return h("section", { class: "panel" },
+      h("div", { class: "row" }, h("h2", { class: "grow" }, "법령으로 수치 확인"),
+        h("button", { type: "button", class: "btn", disabled: !!S.checking[p.id], onclick: () => runCheck(p) }, S.checking[p.id] ? "확인하는 중…" : c ? "다시 확인" : "확인하기")),
+      S.checking[p.id] ? h("div", { class: "sub" }, S.checkStep[p.id] || "") : null,
+      !c && !S.checking[p.id] ? h("div", { class: "sub" }, "세율·한도·기한을 Korean-Law 커넥터로 현행 조문과 대조해요. 1~3분 걸려요.") : null,
+      S.checkErr[p.id] ? h("div", { class: "err" }, S.checkErr[p.id]) : null,
+      c ? (c.findings.length ? h("ul", { class: "checks" }, c.findings.map((f) =>
+        h("li", {}, h("b", {}, f.verdict + " "), f.quote, f.replace ? h("div", { class: "sub" }, "→ " + f.replace) : null, f.source ? h("div", { class: "sub" }, f.source) : null)))
+        : h("div", { class: "sub" }, `${fmt(c.at)} 확인 · 법령으로 확인할 수치가 없었어요.`)) : null,
+      wrong.length ? h("button", { type: "button", class: "btn primary", onclick: async () => {
+        let body = p.draft.body;
+        for (const f of wrong) body = body.split(f.quote).join(f.replace);
+        const hist = (p.history || []).slice(-9); hist.push({ at: now(), req: `법령 확인 반영 ${wrong.length}곳` });
+        await patch(p.id, { draft: { ...p.draft, body }, history: hist });
+      } }, `틀린 ${wrong.length}곳 고치기`) : null);
   }
 
   function viewPost() {
@@ -517,6 +650,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             const r = $("#req-" + p.id).value.trim(); if (!r) return; runDraft(p, r);
           } }, "Claude에게 고쳐 달라고 하기")),
         p.history && p.history.length ? h("ol", { class: "history" }, p.history.map((x) => h("li", {}, `${fmt(x.at)} · ${x.req}`))) : null));
+      if (mcp && toolsOk && sample) parts.push(checkPanel(p));
+      if (["draft", "ready", "pasted"].includes(p.status)) parts.push(publishPanel(p));
     }
 
     if (S.msg[p.id]) parts.push(h("div", { class: "note" }, S.msg[p.id]));
@@ -524,8 +659,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     const flow = h("section", { class: "panel" }, h("h3", {}, "다음 단계"));
     const row = h("div", { class: "row" });
     if (p.status === "idea") row.append(h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "queued" }) }, "쓰기 대기로"));
-    if (p.status === "draft") row.append(h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "ready" }) }, "PC로 보내기"));
-    if (p.status === "ready") row.append(h("span", { class: "sub grow" }, "PC에서 /blog-sync 를 실행하면 블로그 글쓰기 창에 붙여넣어요."),
+    if (p.status === "draft") row.append(h("span", { class: "sub grow" }, "폰으로 바로 올리거나, PC가 켜져 있을 때 붙여넣게 보낼 수 있어요."),
+      h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "ready" }) }, "PC로 보내기"));
+    if (p.status === "ready") row.append(h("span", { class: "sub grow" }, "PC에서 /blog-sync 를 실행하면 블로그 글쓰기 창에 붙여넣어요. 폰으로 올려도 돼요."),
       h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "draft" }) }, "다시 초안으로"));
     if (p.status === "pasted") row.append(h("span", { class: "sub grow" }, "PC에서 임시저장까지 했어요. 확인하고 발행한 뒤 눌러 주세요."),
       h("button", { type: "button", class: "btn primary", onclick: () => patch(p.id, { status: "published", publishedAt: now() }) }, "발행했어요"));
@@ -561,9 +697,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
   (async () => {
     if (!window.claude || !window.claude.use) { S.dbGone = true; render(); return; }
-    const [dbNs, sampleNs, assetsNs] = await Promise.all([claude.use("db"), claude.use("sample"), claude.use("assets")]);
-    db = dbNs; sample = sampleNs; assets = assetsNs;
-    if (sample) { try { const lim = await sample.limits(); imgLimits = lim && lim.images ? lim.images : null; } catch { imgLimits = null; } }
+    const [dbNs, sampleNs, assetsNs, mcpNs] = await Promise.all([claude.use("db"), claude.use("sample"), claude.use("assets"), claude.use("mcp")]);
+    db = dbNs; sample = sampleNs; assets = assetsNs; mcp = mcpNs;
+    if (sample) { try { const lim = await sample.limits(); imgLimits = lim && lim.images ? lim.images : null; toolsOk = !!(lim && lim.tools); } catch { imgLimits = null; toolsOk = false; } }
     if (!db) { S.dbGone = true; render(); return; }
     const timer = setTimeout(() => { S.stale = true; render(); }, 10000);
     db.collection("posts").orderBy("updatedAt", "desc").limit(500).onSnapshot((snap) => {
