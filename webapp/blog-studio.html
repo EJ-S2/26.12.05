@@ -181,8 +181,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     view: "list", filter: "active", openId: null, loaded: false, stale: false,
     ideasBusy: false, ideaErr: "", busy: {}, msg: {}, editing: {}, confirmDrop: null, newErr: "", newBusy: false,
     copied: {}, checking: {}, checkStep: {}, checkErr: {}, iv: {}, month: new Date().toISOString().slice(0, 7),
-    campBusy: false, campErr: "", reportBusy: false, confirmDel: null, profileMsg: "" };
-  let db = null, sample = null, assets = null, mcp = null, imgLimits = null, toolsOk = false;
+    campBusy: false, campErr: "", reportBusy: false, confirmDel: null, profileMsg: "",
+    edit: { files: [], busy: false, err: "", tone: true }, gpt: { busy: false, err: "", msg: "" }, saveMsg: {} };
+  let db = null, sample = null, assets = null, mcp = null, downloads = null, imgLimits = null, toolsOk = false;
   const localFiles = new Map();
   const writeChains = new Map();
 
@@ -480,6 +481,220 @@ ${theme ? `\n[이번 요청]\n${theme}\n` : ""}
   }
   function openPost(id) { S.openId = id; S.view = "post"; render(); window.scrollTo(0, 0); }
 
+  // ---------- photo privacy editor (all in the browser; originals never uploaded) ----------
+  const PAD = 0.15;
+  function loadImg(item) {
+    if (item.img) return Promise.resolve(item.img);
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => { item.img = im; res(im); }; im.onerror = rej; im.src = item.url; });
+  }
+  function pixelate(ctx, W, H, b) {
+    const x = Math.max(0, (b.x - b.w * PAD) * W), y = Math.max(0, (b.y - b.h * PAD) * H);
+    const w = Math.min(W - x, b.w * (1 + 2 * PAD) * W), hh = Math.min(H - y, b.h * (1 + 2 * PAD) * H);
+    if (w < 2 || hh < 2) return;
+    const block = Math.max(10, Math.round(Math.max(w, hh) / 10));
+    const sw = Math.max(1, Math.round(w / block)), sh = Math.max(1, Math.round(hh / block));
+    const t = document.createElement("canvas"); t.width = sw; t.height = sh;
+    t.getContext("2d").drawImage(ctx.canvas, x, y, w, hh, 0, 0, sw, sh);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(t, 0, 0, sw, sh, x, y, w, hh); ctx.restore();
+  }
+  async function drawPhoto(item, canvas, maxSide, preview) {
+    const im = await loadImg(item);
+    const s = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+    const W = Math.round(im.naturalWidth * s), H = Math.round(im.naturalHeight * s);
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.filter = S.edit.tone ? "brightness(1.05) contrast(1.06) saturate(1.12)" : "none";
+    ctx.drawImage(im, 0, 0, W, H);
+    ctx.filter = "none";
+    for (const b of item.boxes) pixelate(ctx, W, H, b);
+    if (preview) {
+      ctx.strokeStyle = "#e53935"; ctx.lineWidth = Math.max(2, W / 200);
+      for (const b of item.boxes) ctx.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);
+    }
+    return canvas;
+  }
+  function addPicked(input) {
+    for (const f of Array.from(input.files || []).slice(0, 30 - S.edit.files.length)) {
+      if (!/^image\//.test(f.type)) continue;
+      S.edit.files.push({ file: f, url: URL.createObjectURL(f), boxes: [], analyzed: false });
+    }
+    input.value = "";
+    render();
+  }
+  function drawPreviews() {
+    for (const c of document.querySelectorAll("canvas[data-pidx]")) {
+      const item = S.edit.files[Number(c.dataset.pidx)];
+      if (item) drawPhoto(item, c, 900, true).catch(() => {});
+    }
+  }
+  function attachDraw(canvas, item) {
+    let start = null;
+    const frac = (ev) => { const r = canvas.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
+    canvas.addEventListener("pointerdown", (ev) => { start = frac(ev); canvas.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    canvas.addEventListener("pointerup", (ev) => {
+      if (!start) return;
+      const end = frac(ev);
+      const b = { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), w: Math.abs(end.x - start.x), h: Math.abs(end.y - start.y), label: "직접 가림" };
+      start = null;
+      if (b.w > 0.02 && b.h > 0.02) { item.boxes.push(b); render(); }
+    });
+  }
+  async function findPrivate() {
+    const max = imgLimits ? imgLimits.maxCount : 0;
+    if (!sample || !max) { S.edit.err = "이 화면에서는 사진을 Claude에게 보낼 수 없어요. 사진 위를 손가락으로 끌어서 가릴 곳을 그려 주세요."; render(); return; }
+    S.edit.busy = true; S.edit.err = ""; render();
+    try {
+      const todo = S.edit.files.filter((it) => !it.analyzed);
+      for (let i = 0; i < todo.length; i += max) {
+        const batch = todo.slice(i, i + max);
+        const prompt = `블로그에 올릴 사진 ${batch.length}장이다(첨부 순서대로 1번부터). 각 사진에서 공개하면 안 되는 개인정보가 보이는 위치를 찾아라.
+찾을 것: 사람 얼굴(글쓴이·동행 모두), 이름·닉네임·아이디·이메일, 전화번호, 주소·동·아파트·건물명이 적힌 글자, 카드·계좌·결제·주문·예약 번호, 영수증의 결제 정보, 바코드·QR, 차량 번호판, 사원증·회사 로고·회사 문서, 택배 송장.
+음식·메뉴판·가게 간판·상품은 개인정보가 아니니 찾지 않는다.
+좌표는 사진 왼쪽 위가 (0,0), 오른쪽 아래가 (1,1)인 비율이다. 넉넉하게 잡는다.
+JSON 하나만: {"photos":[{"index":1,"boxes":[{"label":"얼굴","x":0.1,"y":0.2,"w":0.15,"h":0.2}]}]} (없으면 boxes는 빈 배열)`;
+        const r = await sample.json(prompt, { images: batch.map((it) => it.file), cache: false });
+        for (const ph of (r && Array.isArray(r.photos) ? r.photos : [])) {
+          const it = batch[Number(ph.index) - 1];
+          if (!it) continue;
+          for (const b of (Array.isArray(ph.boxes) ? ph.boxes : []).slice(0, 20)) {
+            const n = (v) => Math.min(1, Math.max(0, Number(v) || 0));
+            const box = { x: n(b.x), y: n(b.y), w: n(b.w), h: n(b.h), label: String(b.label || "개인정보").slice(0, 20) };
+            if (box.w > 0.005 && box.h > 0.005) it.boxes.push(box);
+          }
+        }
+        batch.forEach((it) => { it.analyzed = true; });
+      }
+    } catch (e) {
+      S.edit.err = e && e.code === "images_unavailable" ? "이 화면에서는 사진을 보낼 수 없어요. 직접 그려 주세요." : errText(e);
+    }
+    S.edit.busy = false; render();
+  }
+  function photoEditor() {
+    const files = S.edit.files;
+    return h("div", { class: "stack", style: "gap:10px" },
+      h("label", {}, "사진 (고른 순서가 사진 번호가 돼요)",
+        h("input", { type: "file", id: "new-photos", accept: "image/jpeg,image/png,image/webp,image/gif", multiple: true, onchange: (ev) => addPicked(ev.target) })),
+      files.length ? h("div", { class: "note ok" }, "원본은 올라가지 않아요. 가림·보정을 적용한 사진만 저장되고, 사진 속 위치 정보(GPS)도 지워져요.") : null,
+      files.length ? h("div", { class: "row" },
+        h("button", { type: "button", class: "btn primary", disabled: S.edit.busy || !files.some((f) => !f.analyzed), onclick: findPrivate }, S.edit.busy ? "개인정보 찾는 중…" : "개인정보 자동으로 찾기"),
+        h("label", { class: "check" }, h("input", { type: "checkbox", id: "edit-tone", checked: S.edit.tone, onchange: (ev) => { S.edit.tone = ev.target.checked; render(); } }), "밝기·색감 살짝 보정")) : null,
+      files.length ? h("div", { class: "sub" }, "빨간 상자 안이 모자이크돼요. 더 가릴 곳은 사진 위를 손가락으로 끌어서 그리세요.") : null,
+      S.edit.err ? h("div", { class: "err" }, S.edit.err) : null,
+      files.map((it, i) => {
+        const c = h("canvas", { "data-pidx": String(i), style: "width:100%;height:auto;border-radius:8px;touch-action:none;background:var(--line)", "aria-label": `사진 ${i + 1} 미리보기` });
+        attachDraw(c, it);
+        return h("div", { class: "idea" },
+          h("div", { class: "row" }, h("b", {}, `사진 ${i + 1}`), h("span", { class: "sub grow" }, it.analyzed ? (it.boxes.length ? `가릴 곳 ${it.boxes.length}개` : "찾은 개인정보 없음") : ""),
+            h("button", { type: "button", class: "link", onclick: () => { URL.revokeObjectURL(it.url); files.splice(i, 1); render(); } }, "빼기")),
+          c,
+          it.boxes.length ? h("div", { class: "chips" }, it.boxes.map((b, j) => h("button", { type: "button", class: "chip", onclick: () => { it.boxes.splice(j, 1); render(); } }, b.label + " ×"))) : null);
+      }));
+  }
+  async function finalBlobs() {
+    const out = [];
+    for (const it of S.edit.files) {
+      const c = document.createElement("canvas");
+      await drawPhoto(it, c, 2400, false);
+      out.push(await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9)));
+    }
+    return out;
+  }
+  async function savePhotos(p, list) {
+    if (!downloads) return;
+    S.saveMsg[p.id] = "";
+    for (const n of list) {
+      const id = p.photos[n - 1];
+      if (!id) continue;
+      try {
+        const r = await fetch("/_blob/" + id);
+        if (!r.ok) throw { code: "gone" };
+        await downloads.save({ filename: `${(p.place || p.title || "사진").replace(/[\\/:*?"<>|]/g, "").slice(0, 30)}_${n}.jpg`, data: await r.blob() });
+      } catch (e) {
+        S.saveMsg[p.id] = e && e.code === "declined" ? "저장을 취소했어요." : e && e.code === "host_unavailable" ? "이 앱에서는 파일을 저장할 수 없어요. 브라우저로 열어 주세요." : "사진을 저장하지 못했어요.";
+        break;
+      }
+    }
+    render();
+  }
+
+  // ---------- GPT conversation import ----------
+  const GPT_ASK = "지금까지 나와 나눈 대화에서 블로그 글감이 될 만한 내 경험·일상·관심사를 정리해줘. 항목마다 날짜(대략), 한 일, 장소 종류, 숫자(가격·횟수·기간), 느낀 점, 아직 안 한 계획을 적어줘. 회사 이름, 사는 동네, 남자친구·가족의 이름은 빼줘.";
+  function gptText(raw) {
+    const t = String(raw || "").trim();
+    if (!t.startsWith("[") && !t.startsWith("{")) return t;
+    try {
+      const data = JSON.parse(t);
+      const convs = Array.isArray(data) ? data : [data];
+      const parts = [];
+      for (const c of convs.slice().sort((a, b) => (b.update_time || 0) - (a.update_time || 0))) {
+        const msgs = Object.values(c.mapping || {}).map((n) => n && n.message).filter((m) => m && m.author && m.author.role === "user");
+        msgs.sort((a, b) => (a.create_time || 0) - (b.create_time || 0));
+        const txt = msgs.map((m) => ((m.content && m.content.parts) || []).filter((x) => typeof x === "string").join(" ")).join("\n").trim();
+        if (txt) parts.push(`## ${c.title || "대화"} (${c.create_time ? new Date(c.create_time * 1000).toISOString().slice(0, 10) : ""})\n${txt}`);
+      }
+      return parts.join("\n\n");
+    } catch { return t; }
+  }
+  async function importGpt(raw) {
+    const text = gptText(raw).slice(0, 120000);
+    if (text.length < 20) { S.gpt.err = "가져올 내용이 없어요."; render(); return; }
+    S.gpt = { busy: true, err: "", msg: "" }; render();
+    const existing = S.posts.filter((p) => p.status !== "dropped").map((p) => p.title).slice(0, 80).join("\n");
+    const known = ((S.profile && S.profile.learned) || []).map((x) => x.text).join("\n");
+    const prompt = `아래는 글쓴이가 다른 AI와 나눈 대화(또는 그 요약)다. 오늘은 ${today()}.
+1) 글쓴이가 실제로 겪었거나 곧 할 일 중 블로그 글감이 될 만한 것을 뽑는다. 메모에는 대화에 나온 사실(날짜·숫자·느낀 점)만 적고 지어내지 않는다.
+2) 앞으로 글감 추천에 쓸 '글쓴이에 대한 오래가는 사실'을 뽑는다.
+둘 다 제외: 회사명·업종, 사는 동네·출퇴근 동선, 남자친구·가족의 이름이나 구체적 정보, 월급·저축액·대출 같은 개인 금액.
+블로그 운영·자동화 이야기 자체는 글감에서 빼되, "AI로 블로그 운영해 본 경험" 같은 글감 하나로 묶을 수는 있다.
+
+${profileBlock()}
+
+[이미 있는 글감 — 겹치지 말 것]
+${existing || "없음"}
+[이미 아는 사실 — 겹치지 말 것]
+${known || "없음"}
+
+[대화]
+${text}
+
+JSON 하나만: {"ideas":[{"title":"제목안","kind":"study|food|review|date|own|info|daily","blog":"naver|tistory","keyword":"핵심 검색어","memo":"대화에 나온 사실","reason":"왜 좋은 글감인지 한 줄"}],"facts":["짧은 문장"]} (ideas 최대 15개, facts 최대 10개)`;
+    try {
+      const r = await sample.json(prompt, { cache: false });
+      const ideas = (r && Array.isArray(r.ideas) ? r.ideas : []).slice(0, 15);
+      for (const it of ideas) {
+        if (!it || !it.title) continue;
+        await db.collection("posts").doc().set({ blog: it.blog === "tistory" ? "tistory" : "naver", kind: KIND[it.kind] ? it.kind : "daily",
+          title: String(it.title).slice(0, 120), keyword: String(it.keyword || "").slice(0, 60), memo: String(it.memo || "").slice(0, 1500),
+          reason: String(it.reason || "").slice(0, 200), status: "idea", createdAt: now(), updatedAt: now(), source: "gpt-import" });
+      }
+      const facts = (r && Array.isArray(r.facts) ? r.facts : []).map((f) => String(f).slice(0, 160)).filter(Boolean).slice(0, 10);
+      if (facts.length) await saveProfile({ learned: ((S.profile && S.profile.learned) || []).concat(facts.map((t) => ({ text: t, at: now(), from: "GPT 대화" }))).slice(-60) });
+      S.gpt = { busy: false, err: "", msg: `글감 ${ideas.length}개, 알게 된 사실 ${facts.length}개를 가져왔어요.` };
+      const box = $("#gpt-raw"); if (box) box.value = "";
+    } catch (e) {
+      S.gpt = { busy: false, err: errText(e), msg: "" };
+    }
+    render();
+  }
+  function gptPanel() {
+    return h("section", { class: "panel" },
+      h("h2", {}, "GPT 대화에서 글감 가져오기"),
+      h("div", { class: "sub" }, "방법 1: ChatGPT에 아래 문장을 보내고, 답을 복사해 붙여넣어요."),
+      h("div", { class: "row" }, h("span", { class: "sub grow" }, GPT_ASK),
+        h("button", { type: "button", class: "btn small", onclick: async (ev) => { try { await navigator.clipboard.writeText(GPT_ASK); ev.currentTarget.textContent = "✓ 복사함"; } catch { ev.currentTarget.textContent = "길게 눌러 복사"; } } }, "문장 복사")),
+      h("textarea", { id: "gpt-raw", rows: "5", placeholder: "ChatGPT 답을 여기에 붙여넣기" }),
+      h("div", { class: "sub" }, "방법 2: ChatGPT 설정 → 데이터 제어 → 데이터 내보내기로 받은 zip 안의 conversations.json 파일을 골라요."),
+      h("input", { type: "file", id: "gpt-file", accept: ".json,.txt,.md,application/json,text/plain", onchange: async (ev) => {
+        const f = ev.target.files && ev.target.files[0]; if (!f) return;
+        if (f.size > 60 * 1024 * 1024) { S.gpt.err = "파일이 너무 커요. 방법 1을 써 주세요."; render(); return; }
+        const box = $("#gpt-raw"); if (box) box.value = await f.text(); ev.target.value = "";
+      } }),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn primary", disabled: !sample || !db || S.gpt.busy, onclick: () => importGpt($("#gpt-raw").value) }, S.gpt.busy ? "읽는 중… (1~2분)" : "글감 뽑기")),
+      S.gpt.err ? h("div", { class: "err" }, S.gpt.err) : null,
+      S.gpt.msg ? h("div", { class: "note ok" }, S.gpt.msg) : null);
+  }
+
   // ---------- view: new post (interview) ----------
   function viewNew() {
     const canPhoto = !!assets;
@@ -497,8 +712,7 @@ ${theme ? `\n[이번 요청]\n${theme}\n` : ""}
       kind === "review" ? h("label", {}, "제공처 (레뷰, 업체 직접 등)", h("input", { type: "text", id: "new-provider" })) : null,
       kind === "review" ? h("label", {}, "체험단 필수 조건 (키워드·지도·글자 수 등)", h("textarea", { id: "new-required", rows: "2" })) : null,
       h("label", {}, "메모 (생각나는 대로, 비워도 돼요)", h("textarea", { id: "new-memo", rows: "3" })),
-      canPhoto ? h("label", {}, "사진 (고른 순서가 사진 번호가 돼요)", h("input", { type: "file", id: "new-photos", accept: "image/jpeg,image/png,image/webp,image/gif", multiple: true }))
-        : h("div", { class: "note" }, "사진 올리기는 이 작업실 주인 계정으로 열었을 때만 돼요."),
+      canPhoto ? photoEditor() : h("div", { class: "note" }, "사진 올리기는 이 작업실 주인 계정으로 열었을 때만 돼요."),
       h("div", { class: "row" },
         h("button", { type: "button", class: "btn primary", disabled: !db || S.newBusy, onclick: () => createPost(true) }, S.newBusy ? "만드는 중…" : "인터뷰 시작"),
         h("button", { type: "button", class: "btn", disabled: !db || S.newBusy, onclick: () => createPost(false) }, "인터뷰 없이 바로 초안")),
@@ -507,12 +721,14 @@ ${theme ? `\n[이번 요청]\n${theme}\n` : ""}
   async function createPost(withInterview) {
     const title = val("new-title"), memo = val("new-memo"), place = val("new-place");
     if (!title && !place) { S.newErr = "무엇에 대한 글인지 한 줄 적어 주세요."; render(); return; }
-    const picked = $("#new-photos") ? Array.from($("#new-photos").files || []) : [];
     const kind = val("new-kind") || "study", blog = val("new-blog") || "naver";
     S.newBusy = true; S.newErr = ""; render();
     try {
+      const picked = S.edit.files.length ? await finalBlobs() : [];
       const ids = [];
-      for (const f of picked.slice(0, 30)) ids.push((await assets.upload(f)).id);
+      for (const b of picked) ids.push((await assets.upload(b, { type: "image/jpeg" })).id);
+      S.edit.files.forEach((it) => URL.revokeObjectURL(it.url));
+      S.edit.files = [];
       const ref = db.collection("posts").doc();
       const doc = { blog, kind, title: title || `${place} ${KIND[kind]}`, place, provider: val("new-provider"), required: val("new-required"), memo, photos: ids,
         wantOther: !!($("#new-both") && $("#new-both").checked), interview: [], status: withInterview ? "interview" : "queued", createdAt: now(), updatedAt: now(), source: "phone" };
@@ -565,7 +781,8 @@ ${theme ? `\n[이번 요청]\n${theme}\n` : ""}
             h("button", { type: "button", class: "btn primary", onclick: async () => { await patch(p.id, { status: "interview", interview: [] }); openPost(p.id); askNext({ ...p, interview: [] }); } }, "인터뷰로 쓰기"),
             h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "queued" }) }, "나중에"),
             h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { status: "dropped" }) }, "버리기")))))
-        : h("div", { class: "sub" }, "아직 받은 글감이 없어요.")));
+        : h("div", { class: "sub" }, "아직 받은 글감이 없어요.")),
+      gptPanel());
   }
 
   // ---------- view: campaigns ----------
@@ -826,7 +1043,8 @@ ${profileBlock()}
             photoIdx++;
             return h("div", { class: "row" },
               id ? h("img", { src: "/_blob/" + id, alt: `사진 ${c.n}`, style: "width:56px;height:56px;object-fit:cover;border-radius:6px" }) : null,
-              h("span", { class: "ph" }, c.label + " 넣기"));
+              h("span", { class: "ph grow" }, c.label + " 넣기"),
+              id && downloads ? h("button", { type: "button", class: "btn small", onclick: () => savePhotos(p, [c.n]) }, "저장") : null);
           }
           const preview = c.text.split("\n").slice(0, 2).join(" / ");
           return h("div", { class: "row" },
@@ -930,6 +1148,9 @@ ${(p.draft.body || "").slice(0, 20000)}
       sib ? h("button", { type: "button", class: "link", onclick: () => openPost(sib.id) }, `같은 경험의 ${BLOG[sib.blog]} 글 보기`) : null,
       p.photos && p.photos.length ? h("div", { class: "photos" }, p.photos.map((id, i) =>
         h("figure", {}, h("img", { src: "/_blob/" + id, alt: `사진 ${i + 1}`, loading: "lazy" }), h("figcaption", {}, String(i + 1))))) : null,
+      p.photos && p.photos.length && downloads ? h("div", { class: "row" },
+        h("button", { type: "button", class: "btn small", onclick: () => savePhotos(p, p.photos.map((_, i) => i + 1)) }, `편집된 사진 ${p.photos.length}장 폰에 저장`),
+        S.saveMsg[p.id] ? h("span", { class: "sub" }, S.saveMsg[p.id]) : null) : null,
       h("label", {}, "메모", h("textarea", { id: "memo-" + p.id, rows: "3" }, p.memo || "")),
       h("div", { class: "row" },
         h("button", { type: "button", class: "btn", onclick: () => patch(p.id, { memo: $("#memo-" + p.id).value }) }, "메모 저장"),
@@ -1007,15 +1228,14 @@ ${(p.draft.body || "").slice(0, 20000)}
       if (el.type === "file") continue;
       keep[el.id] = el.type === "checkbox" ? el.checked : el.value;
     }
-    const files = $("#new-photos");
     const views = { ideas: viewIdeas, new: viewNew, post: viewPost, camp: viewCamp, money: viewMoney, profile: viewProfile, list: viewList };
     main.replaceChildren((views[S.view] || viewList)());
+    if (S.view === "new") drawPreviews();
     for (const [id, v] of Object.entries(keep)) {
       const el = document.getElementById(id);
       if (!el) continue;
       if (el.type === "checkbox") el.checked = v; else if (el.value !== v) el.value = v;
     }
-    if (files && $("#new-photos")) $("#new-photos").replaceWith(files);
     const tabView = S.view === "post" ? "list" : S.view;
     for (const b of document.querySelectorAll("nav.tabs button")) b.setAttribute("aria-current", b.dataset.view === tabView ? "page" : "false");
     $("#conn").textContent = !db ? (S.dbGone ? "저장소에 연결할 수 없어요" : "연결 중…") : S.stale ? "연결이 느려요" : `글 ${S.posts.filter((p) => p.status !== "dropped").length}개`;
@@ -1027,8 +1247,8 @@ ${(p.draft.body || "").slice(0, 20000)}
 
   (async () => {
     if (!window.claude || !window.claude.use) { S.dbGone = true; render(); return; }
-    const [dbNs, sampleNs, assetsNs, mcpNs] = await Promise.all([claude.use("db"), claude.use("sample"), claude.use("assets"), claude.use("mcp")]);
-    db = dbNs; sample = sampleNs; assets = assetsNs; mcp = mcpNs;
+    const [dbNs, sampleNs, assetsNs, mcpNs, dlNs] = await Promise.all([claude.use("db"), claude.use("sample"), claude.use("assets"), claude.use("mcp"), claude.use("downloads")]);
+    db = dbNs; sample = sampleNs; assets = assetsNs; mcp = mcpNs; downloads = dlNs;
     if (sample) { try { const lim = await sample.limits(); imgLimits = lim && lim.images ? lim.images : null; toolsOk = !!(lim && lim.tools); } catch { imgLimits = null; toolsOk = false; } }
     if (!db) { S.dbGone = true; render(); return; }
     const timer = setTimeout(() => { S.stale = true; render(); }, 10000);
